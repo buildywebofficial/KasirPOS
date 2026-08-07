@@ -82,9 +82,12 @@ class SubscriptionController extends Controller
             // expires_at is already calculated when created
         ]);
 
-        // Mark the invoice as paid
+        // Mark the invoice as paid. Invoices start as 'unpaid', but move to
+        // 'pending' once the tenant uploads a payment proof (see
+        // BillingController::uploadPaymentProof) - match both so approval
+        // works regardless of which stage the invoice is in.
         \App\Models\Invoice::where('subscription_id', $subscription->id)
-            ->where('status', 'unpaid')
+            ->whereIn('status', ['unpaid', 'pending'])
             ->update([
                 'status' => 'paid',
                 'paid_at' => now()
