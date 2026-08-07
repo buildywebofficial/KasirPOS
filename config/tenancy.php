@@ -197,5 +197,6 @@ return [
      */
     'seeder_parameters' => [
         '--class' => 'TenantDatabaseSeeder',
+        '--force' => true, // Needed so the seeder runs during tenant creation in production (APP_ENV=production otherwise aborts with "Command cancelled").
     ],
 ];

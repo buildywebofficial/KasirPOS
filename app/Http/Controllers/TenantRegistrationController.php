@@ -37,7 +37,12 @@ class TenantRegistrationController extends Controller
         // create the DB, migrate, and seed it (DatabaseSeeder).
         // After that, we need to create the admin user inside the tenant context.
         
-        $tenant->run(function () use ($request) {
+        // Generate a random, non-guessable password for the default cashier account.
+        // It is shown once on the success screen so the owner can hand it over.
+        $kasirEmail = 'kasir@' . $request->subdomain . '.com';
+        $kasirPassword = \Illuminate\Support\Str::password(12);
+
+        $tenant->run(function () use ($request, $kasirEmail, $kasirPassword) {
             \App\Models\User::create([
                 'name' => 'Admin ' . $request->store_name,
                 'email' => $request->email,
@@ -47,8 +52,8 @@ class TenantRegistrationController extends Controller
 
             \App\Models\User::create([
                 'name' => 'Kasir 1',
-                'email' => 'kasir@' . $request->subdomain . '.com',
-                'password' => \Illuminate\Support\Facades\Hash::make('password'),
+                'email' => $kasirEmail,
+                'password' => \Illuminate\Support\Facades\Hash::make($kasirPassword),
                 'role_id' => \App\Models\Role::where('name', 'kasir')->first()->id ?? null,
                 'is_active' => true,
             ]);
@@ -83,7 +88,9 @@ class TenantRegistrationController extends Controller
         $tenantUrl = 'https://' . $request->subdomain . '.' . env('CENTRAL_DOMAIN', 'buildypos.store') . '/login';
         
         return Inertia::render('Tenant/RegisterSuccess', [
-            'url' => $tenantUrl
+            'url' => $tenantUrl,
+            'kasirEmail' => $kasirEmail,
+            'kasirPassword' => $kasirPassword,
         ]);
     }
 }
