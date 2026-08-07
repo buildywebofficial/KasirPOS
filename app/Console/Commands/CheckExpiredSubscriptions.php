@@ -33,11 +33,11 @@ class CheckExpiredSubscriptions extends Command
         $gracePeriodDays = (int) SaasSetting::getVal('grace_period_days', '3');
         $suspendAction = SaasSetting::getVal('suspend_action', 'suspend');
 
-        // Find active subscriptions that have passed their ends_at + grace period
+        // Find active subscriptions that have passed their expires_at + grace period
         $expiredDate = Carbon::now()->subDays($gracePeriodDays);
         
         $subscriptions = Subscription::where('status', 'active')
-            ->where('ends_at', '<=', $expiredDate)
+            ->where('expires_at', '<=', $expiredDate)
             ->get();
 
         if ($subscriptions->isEmpty()) {
@@ -57,8 +57,8 @@ class CheckExpiredSubscriptions extends Command
                         'tenant_id' => $subscription->tenant_id,
                         'plan_id' => $freePlan->id,
                         'status' => 'active',
-                        'starts_at' => now(),
-                        'ends_at' => null // free forever until upgraded
+                        'started_at' => now(),
+                        'expires_at' => null // free forever until upgraded
                     ]);
                     $this->line("Downgraded tenant {$subscription->tenant_id} to Free Plan.");
                 } else {

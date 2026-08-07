@@ -73,8 +73,8 @@ class BillingController extends Controller
                 'tenant_id' => $tenant->id,
                 'plan_id' => $plan->id,
                 'status' => 'pending',
-                'starts_at' => now(),
-                'ends_at' => now()->addMonths($duration)
+                'started_at' => now(),
+                'expires_at' => now()->addMonths($duration)
             ]);
             
             $invoice->update([
@@ -93,8 +93,8 @@ class BillingController extends Controller
             'tenant_id' => $tenant->id,
             'plan_id' => $plan->id,
             'status' => 'pending',
-            'starts_at' => now(),
-            'ends_at' => now()->addMonths($duration)
+            'started_at' => now(),
+            'expires_at' => now()->addMonths($duration)
         ]);
         $invoice->update(['subscription_id' => $subscription->id]);
 

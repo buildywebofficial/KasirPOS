@@ -78,8 +78,8 @@ class SubscriptionController extends Controller
         // Activate the new subscription
         $subscription->update([
             'status' => 'active',
-            'starts_at' => now(),
-            // ends_at is already calculated when created
+            'started_at' => now(),
+            // expires_at is already calculated when created
         ]);
 
         // Mark the invoice as paid

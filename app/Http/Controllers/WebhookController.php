@@ -48,7 +48,7 @@ class WebhookController extends Controller
                     
                     $subscription->update([
                         'status' => 'active',
-                        'starts_at' => now(),
+                        'started_at' => now(),
                     ]);
 
                     // Notify all users in the tenant

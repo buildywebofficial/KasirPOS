@@ -80,8 +80,8 @@ class TenantRegistrationController extends Controller
             'tenant_id' => $tenant->id,
             'plan_id' => $freePlan->id,
             'status' => 'active',
-            'starts_at' => now(),
-            'ends_at' => null // Lifetime for free plan
+            'started_at' => now(),
+            'expires_at' => null // Lifetime for free plan
         ]);
 
         // Redirect to the tenant's login page
