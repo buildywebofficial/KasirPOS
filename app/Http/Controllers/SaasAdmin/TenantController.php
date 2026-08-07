@@ -109,6 +109,31 @@ class TenantController extends Controller
         return redirect()->route('admin.tenants.index')->with('success', 'Tenant updated successfully.');
     }
 
+    /**
+     * Reset the tenant owner's password to a random value and surface it
+     * once to the SaaS admin (owner account = admin-role user in the
+     * tenant DB whose email matches the central tenants.email record).
+     */
+    public function resetPassword(Tenant $tenant)
+    {
+        $newPassword = \Illuminate\Support\Str::password(12);
+
+        $updated = $tenant->run(function () use ($tenant, $newPassword) {
+            return \App\Models\User::whereHas('role', fn ($q) => $q->where('name', 'admin'))
+                ->where('email', $tenant->email)
+                ->update(['password' => \Illuminate\Support\Facades\Hash::make($newPassword)]);
+        });
+
+        if (!$updated) {
+            return redirect()->route('admin.tenants.edit', $tenant->id)
+                ->with('error', 'Owner account not found for this tenant (no admin-role user matching the tenant email).');
+        }
+
+        return redirect()->route('admin.tenants.edit', $tenant->id)
+            ->with('success', 'Owner password reset successfully.')
+            ->with('new_password', $newPassword);
+    }
+
     public function destroy(Tenant $tenant)
     {
         $tenant->delete();

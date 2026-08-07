@@ -88,6 +88,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'new_password' => fn () => $request->session()->get('new_password'),
             ],
             'global_settings' => $isTenant ? \App\Models\Setting::pluck('value', 'key')->toArray() : [],
             'is_tenant' => $isTenant,

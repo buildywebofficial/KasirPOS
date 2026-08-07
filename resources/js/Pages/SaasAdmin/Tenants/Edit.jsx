@@ -1,9 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import SaasAdminLayout from '@/Layouts/SaasAdminLayout';
 import { Card, CardContent, Button, Input, Label, Select } from '@/Components/UI';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, KeyRound } from 'lucide-react';
 
 export default function Edit({ tenant, subscription, plans }) {
+    const { flash } = usePage().props;
+
     const { data, setData, put, processing, errors } = useForm({
         name: tenant.name || '',
         email: tenant.email || '',
@@ -16,6 +18,11 @@ export default function Edit({ tenant, subscription, plans }) {
     const submit = (e) => {
         e.preventDefault();
         put(route('admin.tenants.update', tenant.id));
+    };
+
+    const resetPassword = () => {
+        if (!confirm(`Reset the owner password for ${tenant.name}? A new random password will be generated.`)) return;
+        router.post(route('admin.tenants.reset-password', tenant.id));
     };
 
     return (
@@ -31,6 +38,28 @@ export default function Edit({ tenant, subscription, plans }) {
                     <p className="text-gray-500">{tenant.id}.buildypos.store</p>
                 </div>
             </div>
+
+            {flash?.success && (
+                <div className="max-w-2xl mb-4 bg-green-50 border border-green-200 text-green-800 text-sm rounded-lg p-4">
+                    {flash.success}
+                </div>
+            )}
+            {flash?.error && (
+                <div className="max-w-2xl mb-4 bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg p-4">
+                    {flash.error}
+                </div>
+            )}
+            {flash?.new_password && (
+                <div className="max-w-2xl mb-4 bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <p className="text-sm font-semibold text-amber-800 mb-2">New Owner Password</p>
+                    <p className="text-xs text-amber-700 mb-3">
+                        Save this now and send it to the owner — it is shown only once and cannot be recovered later.
+                    </p>
+                    <div className="text-sm font-mono bg-white rounded border border-amber-200 px-3 py-2">
+                        {flash.new_password}
+                    </div>
+                </div>
+            )}
 
             <Card className="max-w-2xl">
                 <CardContent className="pt-6">
@@ -135,6 +164,20 @@ export default function Edit({ tenant, subscription, plans }) {
                             </Button>
                         </div>
                     </form>
+                </CardContent>
+            </Card>
+
+            <Card className="max-w-2xl mt-6 border-red-200">
+                <CardContent className="pt-6">
+                    <p className="text-sm font-semibold text-gray-900">Owner Account</p>
+                    <p className="text-xs text-gray-500 mt-1 mb-4">
+                        Generate a new random password for the tenant owner's login. Use this when an owner is locked out
+                        and can't use "forgot password" themselves.
+                    </p>
+                    <Button variant="secondary" onClick={resetPassword} type="button">
+                        <KeyRound className="w-4 h-4 mr-2" />
+                        Reset Owner Password
+                    </Button>
                 </CardContent>
             </Card>
         </SaasAdminLayout>
