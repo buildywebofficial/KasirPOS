@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
-import { CreditCard, CheckCircle2, AlertCircle, FileText, Package, X, Copy } from 'lucide-react';
+import { CreditCard, CheckCircle2, AlertCircle, FileText, Package, X, Copy, Infinity } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/Components/UI';
 import InputLabel from '@/Components/InputLabel';
 import { format } from 'date-fns';
@@ -170,7 +170,9 @@ export default function BillingIndex({ currentSubscription, pendingSubscription,
                                 <div className="flex justify-between">
                                     <span>Limit Produk:</span>
                                     <span className="font-semibold">
-                                        {currentSubscription?.plan?.limits?.max_products == -1 ? 'Unlimited' : (currentSubscription?.plan?.limits?.max_products || 'Basic')}
+                                        {currentSubscription?.plan?.limits?.max_products == -1
+                                            ? <Infinity className="w-4 h-4 inline" aria-label="Unlimited" />
+                                            : (currentSubscription?.plan?.limits?.max_products || 'Basic')}
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -248,7 +250,9 @@ export default function BillingIndex({ currentSubscription, pendingSubscription,
                                     <div className="space-y-3 text-left">
                                         <div className="flex items-start gap-2">
                                             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                                            <span className="text-sm text-slate-700"><strong>{plan.limits?.max_products == -1 ? 'Unlimited' : plan.limits?.max_products}</strong> Produk</span>
+                                            <span className="text-sm text-slate-700">
+                                                <strong>{plan.limits?.max_products == -1 ? <Infinity className="w-4 h-4 inline -mt-1" aria-label="Unlimited" /> : plan.limits?.max_products}</strong> Produk
+                                            </span>
                                         </div>
                                         <div className="flex items-start gap-2">
                                             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />

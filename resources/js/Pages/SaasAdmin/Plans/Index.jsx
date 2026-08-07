@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import SaasAdminLayout from '@/Layouts/SaasAdminLayout';
-import { Plus, Edit, Trash2, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, CheckCircle2, XCircle, Infinity } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, Table, TableHeader, TableRow, TableHead, TableBody, TableCell, Badge, Button } from '@/Components/UI';
 import { toast } from 'sonner';
 
@@ -46,7 +46,7 @@ export default function PlansIndex({ plans }) {
                                     <TableCell className="font-semibold">{plan.name}</TableCell>
                                     <TableCell>Rp {parseInt(plan.price_monthly).toLocaleString('id-ID')}</TableCell>
                                     <TableCell>Rp {parseInt(plan.price_yearly).toLocaleString('id-ID')}</TableCell>
-                                    <TableCell>{plan.limits?.max_products === '-1' ? 'Unlimited' : plan.limits?.max_products || 0}</TableCell>
+                                    <TableCell>{plan.limits?.max_products == -1 ? <Infinity className="w-4 h-4 text-slate-600" aria-label="Unlimited" /> : (plan.limits?.max_products || 0)}</TableCell>
                                     <TableCell>{plan.limits?.max_users === '-1' ? 'Unlimited' : plan.limits?.max_users || 0}</TableCell>
                                     <TableCell>
                                         <Badge className={plan.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}>
