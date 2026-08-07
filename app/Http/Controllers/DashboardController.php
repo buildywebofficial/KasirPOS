@@ -113,6 +113,7 @@ class DashboardController extends Controller
         // ── Komposisi Barang (stock vs minimum) ──
         $allProducts = Product::where('is_active', true)->count();
         $belowMin = Product::where('is_active', true)
+            ->where('unlimited_stock', false)
             ->whereRaw('(SELECT COALESCE(SUM(quantity), 0) FROM product_stocks WHERE product_stocks.product_id = products.id) < stock_minimum')
             ->count();
         $aboveMin = $allProducts - $belowMin;
@@ -132,8 +133,9 @@ class DashboardController extends Controller
                     'id' => $product->id,
                     'name' => $product->name,
                     'stock_minimum' => $product->stock_minimum,
+                    'unlimited_stock' => $product->unlimited_stock,
                     'stock' => $totalStock,
-                    'is_low' => $totalStock < $product->stock_minimum,
+                    'is_low' => !$product->unlimited_stock && $totalStock < $product->stock_minimum,
                     'category' => $product->category?->name,
                 ];
             })
@@ -276,6 +278,7 @@ class DashboardController extends Controller
         // ── Low Stock & Expiry Alerts ──
         $lowStockAlerts = Product::with('category')
             ->where('is_active', true)
+            ->where('unlimited_stock', false)
             ->whereRaw('COALESCE((SELECT SUM(quantity) FROM product_stocks WHERE product_stocks.product_id = products.id), 0) < stock_minimum')
             ->get(['id', 'name', 'code', 'stock_minimum', 'category_id'])
             ->map(function ($p) {

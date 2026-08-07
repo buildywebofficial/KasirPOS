@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import {
     ShoppingBag, Activity, Wallet, Users, ArrowUpRight, ArrowDownRight,
-    Package, Search
+    Package, Search, Infinity as InfinityIcon
 } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/Utils/format';
 import { Badge, Pagination } from '@/Components/UI';
@@ -255,7 +255,13 @@ export default function Dashboard({
                                         <td className="px-5 py-2.5 font-medium text-slate-800">{p.name}</td>
                                         <td className="px-5 py-2.5 text-right text-slate-600">{p.stock_minimum}</td>
                                         <td className="px-5 py-2.5 text-right">
-                                            <span className={`font-bold ${p.is_low ? 'text-rose-500' : 'text-emerald-600'}`}>{p.stock}</span>
+                                            {p.unlimited_stock ? (
+                                                <span className="inline-flex items-center gap-1 font-bold text-blue-600">
+                                                    <InfinityIcon className="w-3.5 h-3.5" />
+                                                </span>
+                                            ) : (
+                                                <span className={`font-bold ${p.is_low ? 'text-rose-500' : 'text-emerald-600'}`}>{p.stock}</span>
+                                            )}
                                         </td>
                                         <td className="px-5 py-2.5 text-right">
                                             <Link href={route('products.edit', p.id)} className="px-2.5 py-1 text-xs font-semibold bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors">Edit</Link>

@@ -1,6 +1,6 @@
 import { Head, useForm, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
-import { Save, ArrowLeft, Upload, X, Plus, Trash2 } from 'lucide-react';
+import { Save, ArrowLeft, Upload, X, Plus, Trash2, Infinity as InfinityIcon } from 'lucide-react';
 import { Button, Input, Select } from '@/Components/UI';
 import { useState } from 'react';
 
@@ -19,6 +19,7 @@ export default function ProductForm({ product, categories, warehouses, generated
         cost_price: product?.cost_price || '',
         selling_price: product?.selling_price || '',
         stock_minimum: product?.stock_minimum || 10,
+        unlimited_stock: product?.unlimited_stock || false,
         description: product?.description || '',
         image: null,
         expiry_date: product?.expiry_date || '',
@@ -155,8 +156,28 @@ export default function ProductForm({ product, categories, warehouses, generated
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <Input label="Harga Beli *" type="number" value={data.cost_price} onChange={e => setData('cost_price', e.target.value)} error={errors.cost_price} placeholder="0" min="0" />
                             <Input label="Harga Jual *" type="number" value={data.selling_price} onChange={e => setData('selling_price', e.target.value)} error={errors.selling_price} placeholder="0" min="0" />
-                            <Input label="Stok Minimum" type="number" value={data.stock_minimum} onChange={e => setData('stock_minimum', e.target.value)} error={errors.stock_minimum} placeholder="10" min="0" />
+                            <Input label="Stok Minimum" type="number" value={data.stock_minimum} onChange={e => setData('stock_minimum', e.target.value)} error={errors.stock_minimum} placeholder="10" min="0" disabled={data.unlimited_stock} />
                         </div>
+                        {!data.has_variants && (
+                            <label className="flex items-center gap-3 cursor-pointer bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3">
+                                <div className="relative shrink-0">
+                                    <input
+                                        type="checkbox"
+                                        checked={data.unlimited_stock}
+                                        onChange={e => setData('unlimited_stock', e.target.checked)}
+                                        className="sr-only"
+                                    />
+                                    <div className={`w-11 h-6 rounded-full transition-colors ${data.unlimited_stock ? 'bg-blue-600' : 'bg-slate-300'}`}>
+                                        <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${data.unlimited_stock ? 'translate-x-5' : ''}`} />
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <InfinityIcon className="w-4 h-4 text-slate-500" />
+                                    <span className="text-sm font-semibold text-slate-700">Stok Unlimited</span>
+                                </div>
+                                <span className="text-xs text-slate-400">Produk selalu bisa dijual, stok tidak dilacak/dikurangi (cocok untuk menu racikan/jasa)</span>
+                            </label>
+                        )}
                         {data.cost_price && data.selling_price && (
                             <div className="bg-blue-50/80 border border-blue-100 rounded-xl p-3 flex items-center justify-between text-sm">
                                 <span className="text-blue-700 font-medium">Margin Keuntungan</span>
@@ -244,7 +265,7 @@ export default function ProductForm({ product, categories, warehouses, generated
                             </button>
                         </div>
                     ) : (
-                        !isEdit && warehouses?.length > 0 && (
+                        !isEdit && !data.unlimited_stock && warehouses?.length > 0 && (
                             <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-6 space-y-4">
                                 <div className="flex justify-between items-center">
                                     <h3 className="font-bold text-slate-900">Stok Awal per Gudang</h3>

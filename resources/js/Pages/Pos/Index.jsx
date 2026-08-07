@@ -4,7 +4,8 @@ import axios from 'axios';
 import { Toaster, toast } from 'sonner';
 import {
     Search, ShoppingCart, Plus, Minus, Trash2, X, User, CreditCard,
-    Banknote, Receipt as ReceiptIcon, Package, Grid3X3, ChevronDown, AlertCircle, CheckCircle2, ArrowLeft, Printer, Lock, Tags
+    Banknote, Receipt as ReceiptIcon, Package, Grid3X3, ChevronDown, AlertCircle, CheckCircle2, ArrowLeft, Printer, Lock, Tags,
+    Infinity as InfinityIcon
 } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/Utils/format';
 import ReceiptComponent from '@/Components/Receipt';
@@ -332,6 +333,7 @@ export default function PosIndex({ customers, categories, warehouses, tables, de
     };
 
     const getProductStock = (product) => {
+        if (product.unlimited_stock) return Infinity;
         if (!product.stocks) return 0;
         const whStock = product.stocks.find(s => s.warehouse_id === selectedWarehouse && !s.product_variant_id);
         return whStock ? whStock.quantity : 0;
@@ -629,11 +631,17 @@ export default function PosIndex({ customers, categories, warehouses, tables, de
                                             <p className="text-xs text-slate-400 mt-0.5">{product.barcode || product.code || '-'}</p>
                                             <div className="flex justify-between items-end mt-2">
                                                 <p className="text-sm font-bold text-blue-600">{formatCurrency(product.selling_price)}</p>
-                                                <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
-                                                    stock <= 0 ? 'bg-rose-50 text-rose-500' : stock <= (product.stock_minimum || 5) ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
-                                                }`}>
-                                                    {stock} {product.unit || 'pcs'}
-                                                </span>
+                                                {product.unlimited_stock ? (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">
+                                                        <InfinityIcon className="w-3 h-3" />
+                                                    </span>
+                                                ) : (
+                                                    <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
+                                                        stock <= 0 ? 'bg-rose-50 text-rose-500' : stock <= (product.stock_minimum || 5) ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
+                                                    }`}>
+                                                        {stock} {product.unit || 'pcs'}
+                                                    </span>
+                                                )}
                                             </div>
                                         </button>
                                     );

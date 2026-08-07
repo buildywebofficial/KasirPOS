@@ -26,7 +26,8 @@ class ProductController extends Controller
             })
             ->when($request->category, fn($q, $c) => $q->where('category_id', $c))
             ->when($request->stock === 'low', function ($q) {
-                $q->whereRaw('(SELECT COALESCE(SUM(quantity), 0) FROM product_stocks WHERE product_stocks.product_id = products.id) < products.stock_minimum');
+                $q->where('unlimited_stock', false)
+                  ->whereRaw('(SELECT COALESCE(SUM(quantity), 0) FROM product_stocks WHERE product_stocks.product_id = products.id) < products.stock_minimum');
             })
             ->orderBy('name')
             ->paginate(15)
@@ -66,6 +67,7 @@ class ProductController extends Controller
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'stock_minimum' => 'integer|min:0',
+            'unlimited_stock' => 'boolean',
             'description' => 'nullable|string',
             'image' => 'nullable|image|max:2048',
             'expiry_date' => 'nullable|date',
@@ -146,6 +148,7 @@ class ProductController extends Controller
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'stock_minimum' => 'integer|min:0',
+            'unlimited_stock' => 'boolean',
             'description' => 'nullable|string',
             'image' => 'nullable|image|max:2048',
             'expiry_date' => 'nullable|date',

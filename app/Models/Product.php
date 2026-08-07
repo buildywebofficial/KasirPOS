@@ -15,7 +15,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'barcode', 'code', 'name', 'description', 'unit',
-        'cost_price', 'selling_price', 'stock_minimum', 'image',
+        'cost_price', 'selling_price', 'stock_minimum', 'unlimited_stock', 'image',
         'expiry_date', 'is_active', 'has_variants'
     ];
 
@@ -25,6 +25,7 @@ class Product extends Model
         'expiry_date' => 'date',
         'is_active' => 'boolean',
         'has_variants' => 'boolean',
+        'unlimited_stock' => 'boolean',
     ];
 
     public function category(): BelongsTo

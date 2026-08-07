@@ -66,25 +66,29 @@ class PosController extends Controller
 
             foreach ($validated['items'] as $item) {
                 $product = Product::findOrFail($item['product_id']);
-
-                // Check stock sufficiency
                 $variantId = $item['product_variant_id'] ?? null;
-                $stockQuery = ProductStock::where('product_id', $item['product_id'])
-                    ->where('warehouse_id', $validated['warehouse_id']);
-                
-                if ($variantId) {
-                    $stockQuery->where('product_variant_id', $variantId);
-                } else {
-                    $stockQuery->whereNull('product_variant_id');
-                }
-                
-                $stock = $stockQuery->first();
-                $available = $stock ? $stock->quantity : 0;
-                if ($available < $item['quantity']) {
-                    $variantName = $variantId ? " (Varian)" : "";
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'items' => "Stok {$product->name}{$variantName} tidak cukup (tersedia: {$available}, diminta: {$item['quantity']}).",
-                    ]);
+
+                // Unlimited-stock products (e.g. made-to-order menu items) skip
+                // stock validation and tracking entirely.
+                if (!$product->unlimited_stock) {
+                    // Check stock sufficiency
+                    $stockQuery = ProductStock::where('product_id', $item['product_id'])
+                        ->where('warehouse_id', $validated['warehouse_id']);
+
+                    if ($variantId) {
+                        $stockQuery->where('product_variant_id', $variantId);
+                    } else {
+                        $stockQuery->whereNull('product_variant_id');
+                    }
+
+                    $stock = $stockQuery->first();
+                    $available = $stock ? $stock->quantity : 0;
+                    if ($available < $item['quantity']) {
+                        $variantName = $variantId ? " (Varian)" : "";
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => "Stok {$product->name}{$variantName} tidak cukup (tersedia: {$available}, diminta: {$item['quantity']}).",
+                        ]);
+                    }
                 }
 
                 $discount = $item['discount'] ?? 0;
@@ -107,16 +111,18 @@ class PosController extends Controller
                     'notes' => $item['notes'] ?? null,
                 ];
 
-                // Decrease stock
-                $stock = ProductStock::firstOrCreate(
-                    [
-                        'product_id' => $item['product_id'],
-                        'product_variant_id' => $variantId,
-                        'warehouse_id' => $validated['warehouse_id']
-                    ],
-                    ['quantity' => 0]
-                );
-                $stock->decrement('quantity', $item['quantity']);
+                // Decrease stock (skip for unlimited-stock products)
+                if (!$product->unlimited_stock) {
+                    $stock = ProductStock::firstOrCreate(
+                        [
+                            'product_id' => $item['product_id'],
+                            'product_variant_id' => $variantId,
+                            'warehouse_id' => $validated['warehouse_id']
+                        ],
+                        ['quantity' => 0]
+                    );
+                    $stock->decrement('quantity', $item['quantity']);
+                }
             }
 
             // Calculate totals

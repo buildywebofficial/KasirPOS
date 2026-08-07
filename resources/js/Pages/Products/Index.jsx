@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
-import { Plus, Search, Edit2, Trash2, Package, Filter, DownloadCloud, UploadCloud, FileSpreadsheet } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Package, Filter, DownloadCloud, UploadCloud, FileSpreadsheet, Infinity as InfinityIcon } from 'lucide-react';
 import { formatCurrency } from '@/Utils/format';
 import { Badge, Pagination, Modal, Button } from '@/Components/UI';
 import { useState } from 'react';
@@ -145,6 +145,11 @@ export default function ProductIndex({ products, categories, filters }) {
                                         <td className="px-6 py-4 text-slate-700 font-mono font-semibold">{formatCurrency(product.selling_price)}</td>
                                         <td className="px-6 py-4">
                                             <div className="group relative">
+                                                {product.unlimited_stock ? (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-md bg-blue-50 text-blue-600">
+                                                        <InfinityIcon className="w-3.5 h-3.5" /> Unlimited
+                                                    </span>
+                                                ) : (
                                                 <span className={`text-xs font-semibold px-2 py-1 rounded-md cursor-default ${
                                                     totalStock <= 0 ? 'bg-rose-50 text-rose-600' :
                                                     totalStock <= (product.stock_minimum || 5) ? 'bg-amber-50 text-amber-600' :
@@ -152,7 +157,8 @@ export default function ProductIndex({ products, categories, filters }) {
                                                 }`}>
                                                     {totalStock} {product.unit}
                                                 </span>
-                                                {product.stocks?.length > 0 && (
+                                                )}
+                                                {!product.unlimited_stock && product.stocks?.length > 0 && (
                                                     <div className="hidden group-hover:block absolute left-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-3 min-w-[200px]">
                                                         <p className="text-xs font-bold text-slate-700 mb-2">Stok per Gudang:</p>
                                                         {product.stocks.map(s => (
@@ -227,6 +233,10 @@ export default function ProductIndex({ products, categories, filters }) {
                                         <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Stok</p>
                                         {product.has_variants ? (
                                             <span className="text-sm font-bold text-blue-600">{product.variants?.length || 0} Varian</span>
+                                        ) : product.unlimited_stock ? (
+                                            <span className="inline-flex items-center gap-1 text-sm font-bold text-blue-600">
+                                                <InfinityIcon className="w-4 h-4" /> Unlimited
+                                            </span>
                                         ) : (
                                             <span className={`text-sm font-bold ${
                                                 totalStock <= 0 ? 'text-rose-600' :
