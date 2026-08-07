@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { LayoutDashboard, Users, LogOut, Menu, X, Store, Settings, CreditCard, Megaphone, Bell } from 'lucide-react';
 import { router } from '@inertiajs/react';
@@ -6,6 +6,30 @@ import { router } from '@inertiajs/react';
 export default function SaasAdminLayout({ children }) {
     const { auth } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [notifOpen, setNotifOpen] = useState(false);
+    const notifRef = useRef(null);
+
+    useEffect(() => {
+        if (!notifOpen) return;
+
+        const handleOutside = (e) => {
+            if (notifRef.current && !notifRef.current.contains(e.target)) {
+                setNotifOpen(false);
+            }
+        };
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') setNotifOpen(false);
+        };
+
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('touchstart', handleOutside);
+        document.addEventListener('keydown', handleEscape);
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('touchstart', handleOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [notifOpen]);
 
     const navigation = [
         { name: 'Dashboard', href: route('admin.dashboard'), icon: LayoutDashboard },
@@ -54,11 +78,17 @@ export default function SaasAdminLayout({ children }) {
                     <button className="lg:hidden text-gray-500" onClick={() => setSidebarOpen(true)}>
                         <Menu className="w-6 h-6" />
                     </button>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 sm:gap-4">
                         
                         {/* Notifications */}
-                        <div className="relative group">
-                            <button className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors">
+                        <div className="relative" ref={notifRef}>
+                            <button
+                                type="button"
+                                aria-haspopup="true"
+                                aria-expanded={notifOpen}
+                                onClick={() => setNotifOpen((open) => !open)}
+                                className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
+                            >
                                 <Bell className="w-5 h-5" />
                                 {auth?.user?.unread_notifications?.length > 0 && (
                                     <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
@@ -67,52 +97,57 @@ export default function SaasAdminLayout({ children }) {
                                     </span>
                                 )}
                             </button>
-                            
-                            <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                                <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-xl">
-                                    <h3 className="font-semibold text-gray-800">Notifikasi</h3>
-                                    {auth?.user?.unread_notifications?.length > 0 && (
-                                        <button 
-                                            onClick={() => router.post(route('admin.notifications.read-all'))}
-                                            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-                                        >
-                                            Tandai semua dibaca
-                                        </button>
-                                    )}
-                                </div>
-                                <div className="max-h-[320px] overflow-y-auto">
-                                    {auth?.user?.unread_notifications?.length > 0 ? (
-                                        auth.user.unread_notifications.map(notif => (
-                                            <div key={notif.id} className="p-4 border-b border-gray-50 hover:bg-blue-50/30 transition-colors flex gap-3 relative group/item cursor-pointer">
-                                                <div className="bg-blue-100 p-2 rounded-full h-fit text-blue-600 shrink-0">
-                                                    <CreditCard className="w-4 h-4" />
+
+                            {notifOpen && (
+                                <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-2 w-auto sm:w-80 max-w-full sm:max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-gray-100 z-50">
+                                    <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-xl">
+                                        <h3 className="font-semibold text-gray-800">Notifikasi</h3>
+                                        {auth?.user?.unread_notifications?.length > 0 && (
+                                            <button
+                                                onClick={() => {
+                                                    router.post(route('admin.notifications.read-all'));
+                                                    setNotifOpen(false);
+                                                }}
+                                                className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                                            >
+                                                Tandai semua dibaca
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="max-h-[60vh] sm:max-h-[320px] overflow-y-auto">
+                                        {auth?.user?.unread_notifications?.length > 0 ? (
+                                            auth.user.unread_notifications.map(notif => (
+                                                <div key={notif.id} className="p-4 border-b border-gray-50 hover:bg-blue-50/30 transition-colors flex gap-3 relative group/item cursor-pointer">
+                                                    <div className="bg-blue-100 p-2 rounded-full h-fit text-blue-600 shrink-0">
+                                                        <CreditCard className="w-4 h-4" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-sm font-semibold text-gray-800">{notif.data.title}</p>
+                                                        <p className="text-xs text-gray-600 mt-1 line-clamp-2">{notif.data.message}</p>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                router.post(route('admin.notifications.read', notif.id));
+                                                            }}
+                                                            className="text-[10px] text-blue-600 font-medium mt-2 opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 transition-opacity"
+                                                        >
+                                                            Tandai dibaca
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                                <div className="flex-1">
-                                                    <p className="text-sm font-semibold text-gray-800">{notif.data.title}</p>
-                                                    <p className="text-xs text-gray-600 mt-1 line-clamp-2">{notif.data.message}</p>
-                                                    <button 
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            router.post(route('admin.notifications.read', notif.id));
-                                                        }}
-                                                        className="text-[10px] text-blue-600 font-medium mt-2 opacity-0 group-hover/item:opacity-100 transition-opacity"
-                                                    >
-                                                        Tandai dibaca
-                                                    </button>
-                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="p-8 text-center text-gray-500 flex flex-col items-center justify-center">
+                                                <Bell className="w-8 h-8 text-gray-300 mb-2" />
+                                                <p className="text-sm">Tidak ada notifikasi baru.</p>
                                             </div>
-                                        ))
-                                    ) : (
-                                        <div className="p-8 text-center text-gray-500 flex flex-col items-center justify-center">
-                                            <Bell className="w-8 h-8 text-gray-300 mb-2" />
-                                            <p className="text-sm">Tidak ada notifikasi baru.</p>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
 
-                        <span className="text-sm font-medium text-gray-700">{auth?.user?.name}</span>
+                        <span className="hidden sm:inline text-sm font-medium text-gray-700">{auth?.user?.name}</span>
                         <Link
                             href={route('admin.logout')}
                             method="post"
