@@ -43,7 +43,7 @@ Route::domain($adminDomain)->name('admin.')->group(function () {
 
     Route::middleware('saas_admin.auth')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::resource('/tenants', TenantController::class)->except(['show', 'edit', 'update']);
+        Route::resource('/tenants', TenantController::class)->except(['show']);
         Route::get('/features', [FeatureController::class, 'index'])->name('features.index');
         Route::post('/features/toggle', [FeatureController::class, 'toggle'])->name('features.toggle');
         Route::resource('/plans', \App\Http\Controllers\SaasAdmin\PlanController::class);
