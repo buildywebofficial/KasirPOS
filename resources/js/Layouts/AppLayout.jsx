@@ -28,6 +28,7 @@ import {
     Clock,
     Shield,
     ChefHat,
+    BookOpen,
     Maximize,
     Minimize,
     Check,
@@ -89,6 +90,7 @@ const NAV_ITEMS = [
             { label: 'Log Aktivitas Sistem', route: 'activity-logs.index', permission: 'settings.manage', feature: 'settings' },
         ]
     },
+    { icon: BookOpen, label: 'Panduan', route: 'guide.index' },
 ];
 
 export default function AppLayout({ children, title }) {

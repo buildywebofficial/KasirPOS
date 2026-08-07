@@ -57,11 +57,15 @@ class HandleInertiaRequests extends Middleware
         $globalFeatures = \App\Models\SaasFeature::on(env('DB_CONNECTION', 'sqlite'))->get()->keyBy('key');
         
         $planFeatures = null;
+        $planGuideBook = null;
+        $tenantName = null;
         if ($isTenant) {
             $tenant = tenant();
+            $tenantName = $tenant->name ?? null;
             $subscription = $tenant->activeSubscription()->with('plan')->first();
             if ($subscription && $subscription->status === 'active' && $subscription->plan) {
                 $planFeatures = $subscription->plan->features ?? [];
+                $planGuideBook = $subscription->plan->guide_book ?? null;
             } else {
                 $planFeatures = []; // No active subscription means no features
             }
@@ -87,7 +91,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'global_settings' => $isTenant ? \App\Models\Setting::pluck('value', 'key')->toArray() : [],
             'is_tenant' => $isTenant,
+            'tenant_name' => $tenantName,
             'saas_features' => $saasFeatures,
+            'plan_guide_book' => $planGuideBook,
         ];
     }
 }

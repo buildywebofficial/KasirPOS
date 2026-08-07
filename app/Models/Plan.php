@@ -13,7 +13,7 @@ class Plan extends Model
 
     protected $fillable = [
         'name', 'description', 'price_monthly', 'price_yearly',
-        'features', 'limits', 'is_active'
+        'features', 'limits', 'guide_book', 'is_active'
     ];
 
     protected $casts = [

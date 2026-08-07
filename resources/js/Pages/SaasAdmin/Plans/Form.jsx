@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useForm, Link } from '@inertiajs/react';
 import SaasAdminLayout from '@/Layouts/SaasAdminLayout';
-import { ArrowLeft, Save, Info } from 'lucide-react';
+import { ArrowLeft, Save, Info, BookOpen } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, Input, Label, Button } from '@/Components/UI';
+import RichTextEditor from '@/Components/RichTextEditor';
 import { toast } from 'sonner';
 
 export default function PlansForm({ plan, availableFeatures }) {
@@ -16,6 +17,7 @@ export default function PlansForm({ plan, availableFeatures }) {
         price_yearly: plan?.price_yearly || 0,
         features: plan?.features || [],
         limits: plan?.limits || { max_products: 50, max_users: 2 },
+        guide_book: plan?.guide_book || '',
         is_active: plan?.is_active ?? true
     });
 
@@ -126,9 +128,24 @@ export default function PlansForm({ plan, availableFeatures }) {
                                     </div>
                                 </CardContent>
                             </Card>
+                            <Card>
+                                <CardHeader className="border-b border-slate-100 pb-4">
+                                    <CardTitle className="text-lg font-bold">Guide Book / Panduan Paket</CardTitle>
+                                </CardHeader>
+                                <CardContent className="pt-4 space-y-3">
+                                    <div className="p-3 bg-blue-50 text-blue-700 text-xs rounded-xl flex gap-2">
+                                        <BookOpen className="w-4 h-4 shrink-0" />
+                                        <p>Isi panduan penggunaan untuk pelanggan paket ini. Konten akan tampil di halaman <strong>Panduan</strong> pada aplikasi POS tenant yang berlangganan paket ini.</p>
+                                    </div>
+                                    <RichTextEditor
+                                        value={data.guide_book}
+                                        onChange={html => setData('guide_book', html)}
+                                        placeholder="Tulis panduan penggunaan aplikasi untuk pelanggan paket ini..."
+                                    />
+                                    {errors.guide_book && <p className="text-sm text-rose-500">{errors.guide_book}</p>}
+                                </CardContent>
+                            </Card>
                         </div>
-
-                        {/* Setting Limits & Status */}
                         <div className="space-y-6">
                             <Card>
                                 <CardHeader className="border-b border-slate-100 pb-4">

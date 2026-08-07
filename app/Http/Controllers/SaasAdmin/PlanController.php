@@ -35,6 +35,7 @@ class PlanController extends Controller
             'price_yearly' => 'required|numeric|min:0',
             'features' => 'nullable|array',
             'limits' => 'nullable|array',
+            'guide_book' => 'nullable|string',
             'is_active' => 'boolean'
         ]);
 
@@ -61,6 +62,7 @@ class PlanController extends Controller
             'price_yearly' => 'required|numeric|min:0',
             'features' => 'nullable|array',
             'limits' => 'nullable|array',
+            'guide_book' => 'nullable|string',
             'is_active' => 'boolean'
         ]);
 
