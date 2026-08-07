@@ -335,14 +335,14 @@ export default function AppLayout({ children, title }) {
                             {showNotifications && (
                                 <>
                                     <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)}></div>
-                                    <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-50">
+                                    <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[76px] sm:top-auto sm:mt-2 w-auto sm:w-80 max-w-full sm:max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-50">
                                         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                                             <h3 className="font-semibold text-slate-800">Notifikasi</h3>
                                             {notifications.length > 0 && (
                                                 <button onClick={markAllAsRead} className="text-xs font-medium text-blue-600 hover:text-blue-700">Tandai Semua Dibaca</button>
                                             )}
                                         </div>
-                                        <div className="max-h-80 overflow-y-auto custom-scrollbar">
+                                        <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto custom-scrollbar">
                                             {notifications.length === 0 ? (
                                                 <div className="p-8 text-center text-slate-400">
                                                     <Bell className="w-8 h-8 mx-auto mb-3 opacity-20" />
@@ -355,13 +355,13 @@ export default function AppLayout({ children, title }) {
                                                             <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm shrink-0">
                                                                 {notif.data.icon || '🔔'}
                                                             </div>
-                                                            <div className="flex-1 min-w-0">
+                                                            <div className="flex-1 min-w-0 pr-8">
                                                                 <p className="text-sm font-semibold text-slate-800 truncate">{notif.data.title}</p>
                                                                 <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">{notif.data.message}</p>
                                                             </div>
                                                             <button 
                                                                 onClick={() => markAsRead(notif.id)}
-                                                                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-all bg-white rounded-full shadow-sm border border-slate-100"
+                                                                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-blue-600 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all bg-white rounded-full shadow-sm border border-slate-100"
                                                                 title="Tandai dibaca"
                                                             >
                                                                 <Check className="w-3.5 h-3.5" />
