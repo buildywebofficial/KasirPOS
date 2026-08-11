@@ -57,5 +57,7 @@ Route::domain($adminDomain)->name('admin.')->group(function () {
         
         Route::get('/settings', [\App\Http\Controllers\SaasAdmin\SettingController::class, 'index'])->name('settings.index');
         Route::post('/settings', [\App\Http\Controllers\SaasAdmin\SettingController::class, 'store'])->name('settings.store');
+        
+        Route::get('/changelog', [\App\Http\Controllers\SaasAdmin\ChangelogController::class, 'index'])->name('changelog.index');
     });
 });

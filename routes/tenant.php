@@ -205,3 +205,11 @@ Route::middleware([
 
     require __DIR__.'/auth.php';
 });
+
+Route::middleware([
+    'api',
+    InitializeTenancyBySubdomain::class,
+    PreventAccessFromCentralDomains::class,
+])->prefix('api')->group(function () {
+    require __DIR__.'/api.php';
+});
