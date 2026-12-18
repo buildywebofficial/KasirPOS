@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" translate="no" class="notranslate">getLocale()) }}">
+<html lang="id" translate="no" class="notranslate">
     <head>
         <meta charset="utf-8">
         <meta name="google" content="notranslate">
