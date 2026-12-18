@@ -2,13 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Plan;
-use App\Models\Role;
-use App\Models\SaasAuditLog;
-use App\Models\Subscription;
-use App\Models\Tenant;
-use App\Models\User;
+use App\Jobs\ProvisionTenantJob;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -35,9 +31,8 @@ class TenantRegistrationController extends Controller
 
     public function store(Request $request)
     {
-        // Honeypot check (silent bot trap)
         if ($request->filled("website")) {
-            return redirect()->back()->withErrors(["store_name" => "Permintaan tidak valid."]);
+            return response()->json(["message" => "Permintaan tidak valid."], 422);
         }
 
         $expectedCaptcha = $request->session()->pull("register_captcha_answer");
@@ -62,88 +57,57 @@ class TenantRegistrationController extends Controller
             "captcha_answer" => "required|integer",
         ], [
             "subdomain.not_in" => "Subdomain tersebut dicadangkan oleh sistem. Silakan pilih nama lain.",
+            "subdomain.unique" => "Subdomain ini sudah digunakan toko lain. Silakan pilih nama lain.",
         ]);
 
         if ($expectedCaptcha === null || (int) $validated["captcha_answer"] !== (int) $expectedCaptcha) {
-            // Regenerate new captcha for retry
             $a = random_int(2, 9);
             $b = random_int(2, 9);
             $request->session()->put("register_captcha_answer", $a + $b);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    "errors" => ["captcha_answer" => ["Jawaban verifikasi salah. Silakan coba lagi."]],
+                    "captchaQuestion" => "Berapa hasil {$a} + {$b}?",
+                ], 422);
+            }
 
             return redirect()->back()
                 ->withInput($request->except(["password", "captcha_answer"]))
                 ->withErrors(["captcha_answer" => "Jawaban verifikasi salah. Silakan coba lagi."]);
         }
 
-        $tenant = Tenant::create([
-            "id" => $validated["subdomain"],
-            "name" => $validated["store_name"],
-            "email" => $validated["email"],
-            "is_active" => true,
-        ]);
-
-        $tenant->domains()->create([
-            "domain" => $validated["subdomain"],
-        ]);
-
-        $kasirEmail = "kasir@" . $validated["subdomain"] . ".com";
-        $kasirPassword = Str::password(12);
-
-        $tenant->run(function () use ($validated, $kasirEmail, $kasirPassword) {
-            User::create([
-                "name" => "Admin " . $validated["store_name"],
-                "email" => $validated["email"],
-                "password" => Hash::make($validated["password"]),
-                "role_id" => Role::where("name", "admin")->first()?->id,
-            ]);
-
-            User::create([
-                "name" => "Kasir 1",
-                "email" => $kasirEmail,
-                "password" => Hash::make($kasirPassword),
-                "role_id" => Role::where("name", "kasir")->first()?->id,
-                "is_active" => true,
-            ]);
-        });
-
-        $freePlan = Plan::where("price_monthly", 0)->first();
-        if (!$freePlan) {
-            $freePlan = Plan::create([
-                "name" => "Free Plan",
-                "description" => "Paket dasar gratis.",
-                "price_monthly" => 0,
-                "price_yearly" => 0,
-                "features" => [
-                    "pos", "inventory", "customers", "reports", "settings",
-                    "barcodes", "user-management",
-                ],
-                "limits" => ["max_products" => 50, "max_users" => 3, "max_warehouses" => 1],
-                "is_active" => true,
-            ]);
-        }
-
-        Subscription::create([
-            "tenant_id" => $tenant->id,
-            "plan_id" => $freePlan->id,
-            "status" => "active",
-            "is_yearly" => false,
-            "started_at" => now(),
-            "expires_at" => null,
-        ]);
-
-        SaasAuditLog::record(
-            "tenant.self_register",
-            "Registrasi toko mandiri baru: " . $tenant->name . " (" . $tenant->id . ")",
-            "tenant",
-            $tenant->id
+        $provisioningId = (string) Str::uuid();
+        Cache::put(
+            ProvisionTenantJob::cacheKey($provisioningId),
+            ProvisionTenantJob::initialState($validated["store_name"], $validated["subdomain"]),
+            now()->addMinutes(30)
         );
 
-        $tenantUrl = "https://" . $validated["subdomain"] . "." . env("CENTRAL_DOMAIN", "buildypos.store") . "/login";
+        ProvisionTenantJob::dispatch(
+            $provisioningId,
+            $validated["store_name"],
+            $validated["subdomain"],
+            $validated["email"],
+            Hash::make($validated["password"])
+        );
 
-        return Inertia::render("Tenant/RegisterSuccess", [
-            "url" => $tenantUrl,
-            "kasirEmail" => $kasirEmail,
-            "kasirPassword" => $kasirPassword,
+        return response()->json([
+            "provisioning_id" => $provisioningId,
+            "status_url" => route("tenant.register.status", ["id" => $provisioningId]),
         ]);
+    }
+
+    public function status(string $id)
+    {
+        $state = Cache::get(ProvisionTenantJob::cacheKey($id));
+        if (!$state) {
+            return response()->json([
+                "status" => "failed",
+                "error" => "Sesi pembuatan toko tidak ditemukan atau sudah kadaluarsa.",
+            ], 404);
+        }
+
+        return response()->json($state);
     }
 }

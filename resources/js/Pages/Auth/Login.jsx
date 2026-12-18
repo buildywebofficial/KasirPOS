@@ -6,6 +6,16 @@ import TextInput from '@/Components/TextInput';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function Login({ status, canResetPassword }) {
+    const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const isWelcome = params?.get("welcome") === "1";
+    const welcomeStore = params?.get("store") || "Toko Anda";
+    const welcomeBanner = isWelcome ? (
+        <div className="mb-6 rounded-2xl bg-[#EBF3FF] border border-[#0059D9]/30 p-4 text-left">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#0059D9]">Selamat Datang di BuildyPOS!</p>
+            <p className="text-sm font-bold text-[#0A0E28] mt-1">{welcomeStore} berhasil dibuat dan siap dipakai.</p>
+            <p className="text-xs text-slate-600 mt-1">Silakan masuk menggunakan email &amp; password owner yang baru saja Anda daftarkan.</p>
+        </div>
+    ) : null;
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',

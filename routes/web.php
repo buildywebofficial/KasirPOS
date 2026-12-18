@@ -36,6 +36,7 @@ Route::post("/webhooks/midtrans", [WebhookController::class, "midtrans"])
 
 Route::get("/register-store", [TenantRegistrationController::class, "create"])->name("tenant.register.create");
 Route::post("/register-store", [TenantRegistrationController::class, "store"])->middleware("throttle:5,10")->name("tenant.register.store");
+Route::get("/register-store/status/{id}", [TenantRegistrationController::class, "status"])->middleware("throttle:60,1")->name("tenant.register.status");
 
 $adminDomain = env("ADMIN_DOMAIN", "adminkita." . env("CENTRAL_DOMAIN", "buildypos.store"));
 
