@@ -15,7 +15,8 @@ export default function BillingIndex({ currentSubscription, pendingSubscription,
     const [showInvoiceModal, setShowInvoiceModal] = useState(null);
     const { data, setData, post, processing, errors } = useForm({
         plan_id: '',
-        billing_cycle: 'monthly'
+        billing_cycle: 'monthly',
+        coupon_code: ''
     });
     const { data: uploadData, setData: setUploadData, post: postUpload, processing: uploading, errors: uploadErrors, clearErrors: clearUploadErrors, reset: resetUpload } = useForm({
         payment_proof: null
@@ -292,6 +293,15 @@ export default function BillingIndex({ currentSubscription, pendingSubscription,
                                 <h4 className="font-bold text-slate-800 text-lg">Konfirmasi Upgrade</h4>
                                 <p className="text-slate-500 text-sm">Anda memilih <strong>{selectedPlan.name}</strong> dengan penagihan {billingCycle === 'monthly' ? 'Bulanan' : 'Tahunan'}.</p>
                                 <p className="text-sm text-blue-600 mt-1">Total Tagihan: Rp {billingCycle === 'monthly' ? parseInt(selectedPlan.price_monthly).toLocaleString('id-ID') : parseInt(selectedPlan.price_yearly).toLocaleString('id-ID')}</p>
+                                <div className="mt-3 flex items-center gap-2 max-w-xs">
+                                    <input
+                                        type="text"
+                                        value={data.coupon_code}
+                                        onChange={(e) => setData('coupon_code', e.target.value.toUpperCase())}
+                                        placeholder="Kode Kupon Promo (opsional)"
+                                        className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-mono uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                    />
+                                </div>
                             </div>
                             <Button 
                                 onClick={confirmUpgrade} 
@@ -383,15 +393,24 @@ export default function BillingIndex({ currentSubscription, pendingSubscription,
                                 <p className="text-sm text-slate-600 mb-4 leading-relaxed">
                                     Silakan transfer sejumlah <strong>Rp {parseInt(showInvoiceModal.amount).toLocaleString('id-ID')}</strong> ke rekening berikut:
                                 </p>
-                                <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm flex flex-col gap-2 relative group">
-                                    <p className="font-mono font-bold text-lg text-slate-900 tracking-wide">{bankTransferDetails}</p>
-                                    <button 
-                                        onClick={() => copyToClipboard(bankTransferDetails)}
-                                        className="absolute top-4 right-4 p-2 bg-slate-100 text-slate-500 rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-slate-200 hover:text-slate-900"
-                                        title="Salin Nomor Rekening"
-                                    >
-                                        <Copy className="w-4 h-4" />
-                                    </button>
+                                <div className="space-y-2.5">
+                                    {String(bankTransferDetails || "").split("\n").filter(Boolean).map((line, i) => {
+                                        const numMatch = line.match(/[0-9]{8,}/);
+                                        const copyVal = numMatch ? numMatch[0] : line;
+                                        return (
+                                            <div key={i} className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+                                                <p className="font-mono font-semibold text-xs sm:text-sm text-slate-900 leading-snug">{line}</p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => copyToClipboard(copyVal)}
+                                                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-xs font-semibold hover:bg-blue-100 transition"
+                                                    title="Salin Nomor Rekening"
+                                                >
+                                                    <Copy className="w-3.5 h-3.5" /> Salin
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-4">
                                     Setelah melakukan transfer, silakan unggah bukti pembayaran di bawah ini.

@@ -2,97 +2,148 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Plan;
+use App\Models\Role;
+use App\Models\SaasAuditLog;
+use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class TenantRegistrationController extends Controller
 {
-    public function create()
+    private const RESERVED_SUBDOMAINS = [
+        "www", "admin", "adminkita", "api", "app", "mail", "smtp", "ftp",
+        "download", "devtest", "billing", "support", "status", "root", "help",
+        "docs", "blog", "cdn", "static", "assets", "buildypos", "pos",
+    ];
+
+    public function create(Request $request)
     {
-        return Inertia::render('Tenant/Register');
+        $a = random_int(2, 9);
+        $b = random_int(2, 9);
+        $request->session()->put("register_captcha_answer", $a + $b);
+
+        return Inertia::render("Tenant/Register", [
+            "captchaQuestion" => "Berapa hasil {$a} + {$b}?",
+        ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'store_name' => 'required|string|max:255',
-            'subdomain' => 'required|string|unique:tenants,id|alpha_dash|max:64',
-            'email' => 'required|email|max:255',
-            'password' => 'required|min:8',
+        // Honeypot check (silent bot trap)
+        if ($request->filled("website")) {
+            return redirect()->back()->withErrors(["store_name" => "Permintaan tidak valid."]);
+        }
+
+        $expectedCaptcha = $request->session()->pull("register_captcha_answer");
+
+        $request->merge([
+            "subdomain" => strtolower(trim((string) $request->input("subdomain"))),
         ]);
 
+        $validated = $request->validate([
+            "store_name" => "required|string|max:255",
+            "subdomain" => [
+                "required",
+                "string",
+                "min:3",
+                "max:64",
+                "alpha_dash",
+                "unique:tenants,id",
+                Rule::notIn(self::RESERVED_SUBDOMAINS),
+            ],
+            "email" => "required|email|max:255",
+            "password" => "required|string|min:8",
+            "captcha_answer" => "required|integer",
+        ], [
+            "subdomain.not_in" => "Subdomain tersebut dicadangkan oleh sistem. Silakan pilih nama lain.",
+        ]);
+
+        if ($expectedCaptcha === null || (int) $validated["captcha_answer"] !== (int) $expectedCaptcha) {
+            // Regenerate new captcha for retry
+            $a = random_int(2, 9);
+            $b = random_int(2, 9);
+            $request->session()->put("register_captcha_answer", $a + $b);
+
+            return redirect()->back()
+                ->withInput($request->except(["password", "captcha_answer"]))
+                ->withErrors(["captcha_answer" => "Jawaban verifikasi salah. Silakan coba lagi."]);
+        }
+
         $tenant = Tenant::create([
-            'id' => $request->subdomain,
-            'name' => $request->store_name,
-            'email' => $request->email,
-            'is_active' => true,
+            "id" => $validated["subdomain"],
+            "name" => $validated["store_name"],
+            "email" => $validated["email"],
+            "is_active" => true,
         ]);
 
         $tenant->domains()->create([
-            'domain' => $request->subdomain
+            "domain" => $validated["subdomain"],
         ]);
 
-        // Note: TenancyServiceProvider's JobPipeline will automatically
-        // create the DB, migrate, and seed it (DatabaseSeeder).
-        // After that, we need to create the admin user inside the tenant context.
-        
-        // Generate a random, non-guessable password for the default cashier account.
-        // It is shown once on the success screen so the owner can hand it over.
-        $kasirEmail = 'kasir@' . $request->subdomain . '.com';
-        $kasirPassword = \Illuminate\Support\Str::password(12);
+        $kasirEmail = "kasir@" . $validated["subdomain"] . ".com";
+        $kasirPassword = Str::password(12);
 
-        $tenant->run(function () use ($request, $kasirEmail, $kasirPassword) {
-            \App\Models\User::create([
-                'name' => 'Admin ' . $request->store_name,
-                'email' => $request->email,
-                'password' => \Illuminate\Support\Facades\Hash::make($request->password),
-                'role_id' => \App\Models\Role::where('name', 'admin')->first()->id ?? null,
+        $tenant->run(function () use ($validated, $kasirEmail, $kasirPassword) {
+            User::create([
+                "name" => "Admin " . $validated["store_name"],
+                "email" => $validated["email"],
+                "password" => Hash::make($validated["password"]),
+                "role_id" => Role::where("name", "admin")->first()?->id,
             ]);
 
-            \App\Models\User::create([
-                'name' => 'Kasir 1',
-                'email' => $kasirEmail,
-                'password' => \Illuminate\Support\Facades\Hash::make($kasirPassword),
-                'role_id' => \App\Models\Role::where('name', 'kasir')->first()->id ?? null,
-                'is_active' => true,
+            User::create([
+                "name" => "Kasir 1",
+                "email" => $kasirEmail,
+                "password" => Hash::make($kasirPassword),
+                "role_id" => Role::where("name", "kasir")->first()?->id,
+                "is_active" => true,
             ]);
         });
 
-        // Assign Free Plan
-        $freePlan = \App\Models\Plan::where('price_monthly', 0)->first();
+        $freePlan = Plan::where("price_monthly", 0)->first();
         if (!$freePlan) {
-            $freePlan = \App\Models\Plan::create([
-                'name' => 'Free Plan',
-                'description' => 'Paket dasar gratis.',
-                'price_monthly' => 0,
-                'price_yearly' => 0,
-                'features' => [
-                    'pos', 'inventory', 'customers', 'reports', 'settings', 
-                    'barcodes', 'user-management'
+            $freePlan = Plan::create([
+                "name" => "Free Plan",
+                "description" => "Paket dasar gratis.",
+                "price_monthly" => 0,
+                "price_yearly" => 0,
+                "features" => [
+                    "pos", "inventory", "customers", "reports", "settings",
+                    "barcodes", "user-management",
                 ],
-                'limits' => ['max_products' => 50, 'max_users' => 2],
-                'is_active' => true,
+                "limits" => ["max_products" => 50, "max_users" => 3, "max_warehouses" => 1],
+                "is_active" => true,
             ]);
         }
 
-        \App\Models\Subscription::create([
-            'tenant_id' => $tenant->id,
-            'plan_id' => $freePlan->id,
-            'status' => 'active',
-            'started_at' => now(),
-            'expires_at' => null // Lifetime for free plan
+        Subscription::create([
+            "tenant_id" => $tenant->id,
+            "plan_id" => $freePlan->id,
+            "status" => "active",
+            "is_yearly" => false,
+            "started_at" => now(),
+            "expires_at" => null,
         ]);
 
-        \App\Models\SaasAuditLog::record('tenant.self_register', "Registrasi toko mandiri baru: " . $tenant->name . " (" . $tenant->id . ")", 'tenant', $tenant->id);
+        SaasAuditLog::record(
+            "tenant.self_register",
+            "Registrasi toko mandiri baru: " . $tenant->name . " (" . $tenant->id . ")",
+            "tenant",
+            $tenant->id
+        );
 
-        // Redirect to the tenant's login page
-        $tenantUrl = 'https://' . $request->subdomain . '.' . env('CENTRAL_DOMAIN', 'buildypos.store') . '/login';
-        
-        return Inertia::render('Tenant/RegisterSuccess', [
-            'url' => $tenantUrl,
-            'kasirEmail' => $kasirEmail,
-            'kasirPassword' => $kasirPassword,
+        $tenantUrl = "https://" . $validated["subdomain"] . "." . env("CENTRAL_DOMAIN", "buildypos.store") . "/login";
+
+        return Inertia::render("Tenant/RegisterSuccess", [
+            "url" => $tenantUrl,
+            "kasirEmail" => $kasirEmail,
+            "kasirPassword" => $kasirPassword,
         ]);
     }
 }

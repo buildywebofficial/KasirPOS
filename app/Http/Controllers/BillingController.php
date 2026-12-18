@@ -32,7 +32,7 @@ class BillingController extends Controller
             "availablePlans" => $availablePlans,
             "midtransClientKey" => SaasSetting::getVal("midtrans_client_key"),
             "midtransEnvironment" => SaasSetting::getVal("midtrans_environment", "sandbox"),
-            "bankTransferDetails" => SaasSetting::getVal("bank_transfer_details", "Bank BCA 1234567890 a/n BuildyPOS"),
+            "bankTransferDetails" => SaasSetting::getVal("bank_transfer_details", "Bank Mandiri: 1430027780921 (a/n KIKY RESTU NOVIANSYA)\nGoPay: 083161337565 (a/n Kiky Restu Noviansyah)\nBCA Digital / BluBCA: 007133003207 (a/n Kiky Restu Noviansyah)"),
         ]);
     }
 

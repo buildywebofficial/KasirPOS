@@ -81,7 +81,7 @@ class PosController extends Controller
                         $stockQuery->whereNull('product_variant_id');
                     }
 
-                    $stock = $stockQuery->first();
+                    $stock = $stockQuery->lockForUpdate()->first();
                     $available = $stock ? $stock->quantity : 0;
                     if ($available < $item['quantity']) {
                         $variantName = $variantId ? " (Varian)" : "";
@@ -91,8 +91,39 @@ class PosController extends Controller
                     }
                 }
 
-                $discount = $item['discount'] ?? 0;
-                $itemSubtotal = ($item['unit_price'] * $item['quantity']) - $discount;
+                // Authoritative price calculation from DB (prevent client-side price tampering)
+                $basePrice = (float) $product->selling_price;
+                if ($variantId) {
+                    $variant = \App\Models\ProductVariant::where('id', $variantId)
+                        ->where('product_id', $product->id)
+                        ->firstOrFail();
+                    $basePrice = (float) $variant->price;
+                } else {
+                    $tierPrice = \App\Models\ProductPrice::where('product_id', $product->id)
+                        ->where('min_quantity', '<=', $item['quantity'])
+                        ->orderByDesc('min_quantity')
+                        ->value('price');
+                    if ($tierPrice !== null) {
+                        $basePrice = (float) $tierPrice;
+                    }
+                }
+                $modifierTotal = 0.0;
+                if (!empty($item['modifiers']) && is_array($item['modifiers'])) {
+                    $optionIds = [];
+                    foreach ($item['modifiers'] as $m) {
+                        if (is_array($m) && !empty($m['id'])) {
+                            $optionIds[] = (int) $m['id'];
+                        } elseif (is_numeric($m)) {
+                            $optionIds[] = (int) $m;
+                        }
+                    }
+                    if (!empty($optionIds)) {
+                        $modifierTotal = (float) \App\Models\ModifierOption::whereIn('id', $optionIds)->sum('price');
+                    }
+                }
+                $dbUnitPrice = $basePrice + $modifierTotal;
+                $discount = min(max(0, (float) ($item['discount'] ?? 0)), $dbUnitPrice * $item['quantity']);
+                $itemSubtotal = ($dbUnitPrice * $item['quantity']) - $discount;
                 $itemProfit = $itemSubtotal - ($product->cost_price * $item['quantity']);
 
                 $subtotal += $itemSubtotal;
@@ -102,7 +133,7 @@ class PosController extends Controller
                     'product_id' => $item['product_id'],
                     'product_variant_id' => $variantId,
                     'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
+                    'unit_price' => $dbUnitPrice,
                     'cost_price' => $product->cost_price,
                     'discount' => $discount,
                     'subtotal' => $itemSubtotal,

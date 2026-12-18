@@ -66,7 +66,7 @@ class SaleReturnController extends Controller
         ]);
 
         return DB::transaction(function () use ($validated, $request) {
-            $sale = Sale::with(['details', 'returns.details'])->findOrFail($validated['sale_id']);
+            $sale = Sale::where('id', $validated['sale_id'])->lockForUpdate()->with(['details', 'returns.details'])->firstOrFail();
             $total = 0;
 
             // Calculate already-returned quantities per sale_detail_id
@@ -93,7 +93,7 @@ class SaleReturnController extends Controller
                         'items' => "Jumlah retur {$product->name} melebihi batas (maks: {$maxReturnable}).",
                     ]);
                 }
-                $total += $item['unit_price'] * $item['quantity'];
+                $total += ((float) $saleDetail->unit_price) * $item['quantity'];
             }
 
             $return = SaleReturn::create([
@@ -106,21 +106,36 @@ class SaleReturnController extends Controller
             ]);
 
             foreach ($validated['items'] as $item) {
+                $saleDetail = $sale->details->firstWhere('id', $item['sale_detail_id']);
+                $dbUnitPrice = (float) $saleDetail->unit_price;
                 SaleReturnDetail::create([
                     'sale_return_id' => $return->id,
                     'sale_detail_id' => $item['sale_detail_id'],
-                    'product_id' => $item['product_id'],
+                    'product_id' => $saleDetail->product_id,
                     'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
-                    'subtotal' => $item['unit_price'] * $item['quantity'],
+                    'unit_price' => $dbUnitPrice,
+                    'subtotal' => $dbUnitPrice * $item['quantity'],
                 ]);
 
-                // Restore stock
-                $stock = ProductStock::firstOrCreate(
-                    ['product_id' => $item['product_id'], 'warehouse_id' => $sale->warehouse_id],
-                    ['quantity' => 0]
-                );
-                $stock->increment('quantity', $item['quantity']);
+                // Restore stock with row lock (skip unlimited-stock products)
+                $product = Product::find($saleDetail->product_id);
+                if (!$product || !$product->unlimited_stock) {
+                    $stock = ProductStock::where('product_id', $saleDetail->product_id)
+                        ->where('warehouse_id', $sale->warehouse_id)
+                        ->when($saleDetail->product_variant_id, fn ($q) => $q->where('product_variant_id', $saleDetail->product_variant_id), fn ($q) => $q->whereNull('product_variant_id'))
+                        ->lockForUpdate()
+                        ->first();
+                    if ($stock) {
+                        $stock->increment('quantity', $item['quantity']);
+                    } else {
+                        ProductStock::create([
+                            'product_id' => $saleDetail->product_id,
+                            'product_variant_id' => $saleDetail->product_variant_id,
+                            'warehouse_id' => $sale->warehouse_id,
+                            'quantity' => $item['quantity'],
+                        ]);
+                    }
+                }
             }
 
             return redirect()->route('sale-returns.index')->with('success', 'Retur penjualan berhasil disimpan.');

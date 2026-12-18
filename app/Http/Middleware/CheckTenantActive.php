@@ -13,14 +13,22 @@ class CheckTenantActive
         $tenant = tenant();
 
         if ($tenant && !$tenant->is_active) {
-            // Allow SaaS admin impersonation endpoint even on suspended tenant
             if ($request->is("impersonate/*")) {
                 return $next($request);
             }
 
+            $reason = $tenant->suspend_reason ?: "Akun toko ini sedang ditangguhkan sementara oleh administrator.";
+
+            if ($request->expectsJson() || $request->is("api/*")) {
+                return response()->json([
+                    "message" => "Toko ditangguhkan: " . $reason,
+                    "code" => "TENANT_SUSPENDED",
+                ], 403);
+            }
+
             return response()->view("errors.suspended", [
                 "tenant" => $tenant,
-                "reason" => $tenant->suspend_reason ?: "Akun toko ini sedang ditangguhkan sementara oleh administrator.",
+                "reason" => $reason,
             ], 403);
         }
 

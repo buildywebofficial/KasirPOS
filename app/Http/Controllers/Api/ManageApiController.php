@@ -29,6 +29,8 @@ use Illuminate\Support\Str;
  */
 class ManageApiController extends Controller
 {
+    use \App\Traits\ChecksTenantLimits;
+
     /** Default warehouse id (mirrors Sync/PosApiController resolution). */
     private function warehouseId(): int
     {
@@ -187,6 +189,8 @@ class ManageApiController extends Controller
 
     public function storeProduct(Request $request)
     {
+        $this->authorizeLimit('max_products', Product::count(), 'Produk');
+
         $request->validate(['name' => 'required|string|max:255']);
         $attrs = $this->productAttrs($request);
         $product = Product::create($attrs);
