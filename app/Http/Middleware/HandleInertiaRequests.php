@@ -51,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                 'email' => $saasAdmin->email,
                 'role' => ['name' => 'saas_admin', 'display_name' => 'SaaS Admin'],
                 'unread_notifications' => $saasAdmin->unreadNotifications,
+                'pending_subscriptions_count' => \App\Models\Subscription::where('status', 'pending')->count(),
             ];
         }
 

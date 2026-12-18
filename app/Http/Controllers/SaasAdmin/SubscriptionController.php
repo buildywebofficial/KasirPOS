@@ -3,104 +3,110 @@
 namespace App\Http\Controllers\SaasAdmin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Invoice;
+use App\Models\SaasAuditLog;
 use App\Models\Subscription;
+use App\Notifications\PlanUpgradedNotification;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 
 class SubscriptionController extends Controller
 {
     public function index()
     {
-        $subscriptions = Subscription::with(['tenant', 'plan', 'invoices'])->latest()->get();
-        return Inertia::render('SaasAdmin/Subscriptions/Index', [
-            'subscriptions' => $subscriptions
+        $subscriptions = Subscription::with(["tenant", "plan", "invoices"])->latest()->get();
+        return Inertia::render("SaasAdmin/Subscriptions/Index", [
+            "subscriptions" => $subscriptions,
         ]);
     }
 
     public function show($id)
     {
-        $subscription = Subscription::with(['tenant', 'plan', 'invoices'])->findOrFail($id);
-        return Inertia::render('SaasAdmin/Subscriptions/Show', [
-            'subscription' => $subscription
+        $subscription = Subscription::with(["tenant", "plan", "invoices"])->findOrFail($id);
+        return Inertia::render("SaasAdmin/Subscriptions/Show", [
+            "subscription" => $subscription,
         ]);
     }
-    
+
     public function reject($id)
     {
-        $subscription = Subscription::with(['tenant', 'plan'])->findOrFail($id);
-        
-        if ($subscription->status !== 'pending') {
-            return redirect()->back()->with('error', 'Hanya langganan berstatus pending yang bisa di-reject.');
+        $subscription = Subscription::with(["tenant", "plan"])->findOrFail($id);
+
+        if ($subscription->status !== "pending") {
+            return redirect()->back()->with("error", "Hanya langganan berstatus pending yang bisa di-reject.");
         }
 
         $tenant = $subscription->tenant;
+        $subscription->update(["status" => "cancelled"]);
 
-        // Cancel the pending subscription
-        $subscription->update([
-            'status' => 'cancelled',
-        ]);
+        Invoice::where("subscription_id", $subscription->id)
+            ->whereIn("status", ["unpaid", "pending"])
+            ->update(["status" => "cancelled"]);
 
-        // Cancel the invoice
-        \App\Models\Invoice::where('subscription_id', $subscription->id)
-            ->where('status', 'pending')
-            ->update([
-                'status' => 'cancelled',
-            ]);
+        if ($tenant) {
+            $tenant->run(function () use ($subscription) {
+                $users = \App\Models\User::all();
+                if ($users->count() > 0) {
+                    Notification::send($users, new PlanUpgradedNotification("DITOLAK - " . ($subscription->plan?->name ?? "")));
+                }
+            });
+        }
 
-        // Notify all users in the tenant
-        $tenant->run(function () use ($subscription) {
-            $users = \App\Models\User::all();
-            if ($users->count() > 0) {
-                // We'll send a notification that the payment was rejected
-                \Illuminate\Support\Facades\Notification::send($users, new \App\Notifications\PlanUpgradedNotification('DITOLAK - ' . $subscription->plan->name));
-            }
-        });
+        SaasAuditLog::record(
+            "subscription.reject",
+            "Menolak langganan #{$subscription->id} milik tenant " . ($tenant?->name ?? $subscription->tenant_id),
+            "subscription",
+            (string) $subscription->id
+        );
 
-        return redirect()->back()->with('success', 'Langganan berhasil ditolak (dibatalkan).');
+        return redirect()->back()->with("success", "Langganan berhasil ditolak (dibatalkan).");
     }
 
     public function approve($id)
     {
-        $subscription = Subscription::with(['tenant', 'plan'])->findOrFail($id);
-        
-        if ($subscription->status !== 'pending') {
-            return redirect()->back()->with('error', 'Hanya langganan berstatus pending yang bisa di-approve.');
+        $subscription = Subscription::with(["tenant", "plan"])->findOrFail($id);
+
+        if ($subscription->status !== "pending") {
+            return redirect()->back()->with("error", "Hanya langganan berstatus pending yang bisa di-approve.");
         }
 
         $tenant = $subscription->tenant;
 
-        // Cancel other active subscriptions for this tenant
-        $tenant->subscriptions()
-            ->where('id', '!=', $subscription->id)
-            ->where('status', 'active')
-            ->update(['status' => 'cancelled']);
+        if ($tenant) {
+            $tenant->subscriptions()
+                ->where("id", "!=", $subscription->id)
+                ->where("status", "active")
+                ->update(["status" => "cancelled"]);
+        }
 
-        // Activate the new subscription
         $subscription->update([
-            'status' => 'active',
-            'started_at' => now(),
-            // expires_at is already calculated when created
+            "status" => "active",
+            "started_at" => now(),
         ]);
 
-        // Mark the invoice as paid. Invoices start as 'unpaid', but move to
-        // 'pending' once the tenant uploads a payment proof (see
-        // BillingController::uploadPaymentProof) - match both so approval
-        // works regardless of which stage the invoice is in.
-        \App\Models\Invoice::where('subscription_id', $subscription->id)
-            ->whereIn('status', ['unpaid', 'pending'])
+        Invoice::where("subscription_id", $subscription->id)
+            ->whereIn("status", ["unpaid", "pending"])
             ->update([
-                'status' => 'paid',
-                'paid_at' => now()
+                "status" => "paid",
+                "paid_at" => now(),
             ]);
 
-        // Notify all users in the tenant
-        $tenant->run(function () use ($subscription) {
-            $users = \App\Models\User::all();
-            if ($users->count() > 0) {
-                \Illuminate\Support\Facades\Notification::send($users, new \App\Notifications\PlanUpgradedNotification($subscription->plan->name));
-            }
-        });
+        if ($tenant) {
+            $tenant->run(function () use ($subscription) {
+                $users = \App\Models\User::all();
+                if ($users->count() > 0) {
+                    Notification::send($users, new PlanUpgradedNotification($subscription->plan?->name ?? "Pro"));
+                }
+            });
+        }
 
-        return redirect()->back()->with('success', 'Langganan berhasil diaktifkan dan Notifikasi telah dikirim ke toko.');
+        SaasAuditLog::record(
+            "subscription.approve",
+            "Menyetujui langganan #{$subscription->id} (paket " . ($subscription->plan?->name ?? "-") . ") milik tenant " . ($tenant?->name ?? $subscription->tenant_id),
+            "subscription",
+            (string) $subscription->id
+        );
+
+        return redirect()->back()->with("success", "Langganan berhasil diaktifkan dan notifikasi telah dikirim ke toko.");
     }
 }

@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use App\Http\Middleware\ForgetTenantParameter;
+use App\Http\Middleware\CheckTenantActive;
+use App\Http\Controllers\ImpersonateController;
 
 use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\CategoryController;
@@ -44,7 +46,10 @@ Route::middleware([
     InitializeTenancyBySubdomain::class,
     PreventAccessFromCentralDomains::class,
     ForgetTenantParameter::class,
+    CheckTenantActive::class,
 ])->group(function () {
+    Route::get('/impersonate/{token}', [ImpersonateController::class, 'handle'])->name('impersonate.handle');
+
     Route::get('/', function () {
         return redirect()->route('login');
     });
@@ -212,6 +217,7 @@ Route::middleware([
     InitializeTenancyBySubdomain::class,
     PreventAccessFromCentralDomains::class,
     ForgetTenantParameter::class,
+    CheckTenantActive::class,
 ])->prefix('api')->group(function () {
     require __DIR__.'/api.php';
 });

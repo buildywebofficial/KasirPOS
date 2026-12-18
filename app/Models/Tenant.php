@@ -13,6 +13,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 {
     use HasDatabase, HasDomains;
 
+    protected $casts = [
+        "is_active" => "boolean",
+        "suspended_at" => "datetime",
+    ];
+
     public function domains(): HasMany
     {
         return $this->hasMany(Domain::class);
@@ -31,9 +36,9 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function activeSubscription()
     {
         return $this->hasOne(Subscription::class)->ofMany([
-            'id' => 'max',
+            "id" => "max",
         ], function ($query) {
-            $query->where('status', 'active');
+            $query->where("status", "active");
         });
     }
 
@@ -45,10 +50,12 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public static function getCustomColumns(): array
     {
         return [
-            'id',
-            'name',
-            'email',
-            'is_active',
+            "id",
+            "name",
+            "email",
+            "is_active",
+            "suspend_reason",
+            "suspended_at",
         ];
     }
 }

@@ -3,22 +3,24 @@
 namespace App\Http\Controllers\SaasAdmin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
 {
-    public function markAsRead($id)
+    public function read(string $id)
     {
-        $notification = auth('saas_admin')->user()->notifications()->find($id);
+        $admin = Auth::guard("saas_admin")->user();
+        $notification = $admin?->notifications()->where("id", $id)->first();
         if ($notification) {
             $notification->markAsRead();
         }
         return redirect()->back();
     }
 
-    public function markAllAsRead()
+    public function readAll()
     {
-        auth('saas_admin')->user()->unreadNotifications->markAsRead();
+        $admin = Auth::guard("saas_admin")->user();
+        $admin?->unreadNotifications->markAsRead();
         return redirect()->back();
     }
 }
