@@ -31,7 +31,7 @@ services:
     image: mysql:8.0
     restart: unless-stopped
     ports:
-      - "3390:3306"
+      - "127.0.0.1:3390:3306"
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-pos_kasir}
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}

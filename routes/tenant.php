@@ -203,6 +203,7 @@ Route::middleware([
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     });
 
+    Route::get('/guide', [\App\Http\Controllers\GuideController::class, 'index'])->name('guide.index');
     require __DIR__.'/auth.php';
 });
 
@@ -210,6 +211,7 @@ Route::middleware([
     'api',
     InitializeTenancyBySubdomain::class,
     PreventAccessFromCentralDomains::class,
+    ForgetTenantParameter::class,
 ])->prefix('api')->group(function () {
     require __DIR__.'/api.php';
 });

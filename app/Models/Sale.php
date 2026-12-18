@@ -14,7 +14,7 @@ class Sale extends Model
     use SoftDeletes, LogsActivity;
 
     protected $fillable = [
-        'invoice_number', 'customer_id', 'voucher_id', 'warehouse_id', 'user_id', 'shift_id',
+        'invoice_number', 'uuid', 'customer_id', 'voucher_id', 'warehouse_id', 'user_id', 'shift_id',
         'sale_date', 'due_date', 'subtotal', 'discount_amount', 'discount_percent',
         'tax', 'total', 'paid', 'change_amount', 'profit',
         'payment_type', 'payment_status', 'status', 'notes',
