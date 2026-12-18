@@ -128,7 +128,7 @@ class TenancyServiceProvider extends ServiceProvider
             if (file_exists(base_path('routes/tenant.php'))) {
                   Route::group([
                       'namespace' => static::$controllerNamespace,
-                      'domain' => '{tenant}.' . env('CENTRAL_DOMAIN', 'nexapos.localhost'),
+                      'domain' => '{tenant}.' . env('CENTRAL_DOMAIN', 'buildypos.store'),
                       'where' => ['tenant' => '^(?!adminkita$).*']
                   ], base_path('routes/tenant.php'));
             }

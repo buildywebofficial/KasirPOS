@@ -196,11 +196,11 @@ export default function SettingsIndex({ settings }) {
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">From Address</label>
-                                            <input type="email" value={data.smtp_from_address} onChange={e => setData('smtp_from_address', e.target.value)} className="w-full rounded-xl border-gray-300 shadow-sm" placeholder="noreply@nexapos.com" />
+                                            <input type="email" value={data.smtp_from_address} onChange={e => setData('smtp_from_address', e.target.value)} className="w-full rounded-xl border-gray-300 shadow-sm" placeholder="noreply@buildypos.store" />
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">From Name</label>
-                                            <input type="text" value={data.smtp_from_name} onChange={e => setData('smtp_from_name', e.target.value)} className="w-full rounded-xl border-gray-300 shadow-sm" placeholder="NEXA POS" />
+                                            <input type="text" value={data.smtp_from_name} onChange={e => setData('smtp_from_name', e.target.value)} className="w-full rounded-xl border-gray-300 shadow-sm" placeholder="BuildyPOS" />
                                         </div>
                                     </div>
                                 </div>

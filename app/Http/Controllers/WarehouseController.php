@@ -12,6 +12,8 @@ use Inertia\Inertia;
 
 class WarehouseController extends Controller
 {
+    use \App\Traits\ChecksTenantLimits;
+
     public function index(Request $request)
     {
         $warehouses = Warehouse::withCount('productStocks')
@@ -61,6 +63,8 @@ class WarehouseController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorizeLimit('max_warehouses', Warehouse::count(), 'Gudang/Outlet');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'address' => 'nullable|string|max:1000',

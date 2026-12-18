@@ -23,7 +23,7 @@ class WelcomeNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => 'Selamat Datang di NexaPOS!',
+            'title' => 'Selamat Datang di BuildyPOS!',
             'message' => 'Akun toko Anda berhasil dibuat. Silakan jelajahi fitur-fitur yang kami sediakan.',
             'icon' => '🎉',
             'type' => 'success'

@@ -13,7 +13,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'invoice_number', 'tenant_id', 'subscription_id', 'plan_id',
-        'amount', 'status', 'due_date', 'paid_at', 'payment_method', 'payment_url', 'payment_proof'
+        'amount', 'coupon_code', 'discount_amount', 'status', 'due_date', 'paid_at', 'payment_method', 'payment_url', 'payment_proof'
     ];
 
     protected $casts = [

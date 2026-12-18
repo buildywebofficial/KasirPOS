@@ -22,7 +22,7 @@
 </head>
 <body onload="window.print()">
     <div class="text-center border-bottom mb-1" style="padding-bottom: 5px; margin-top: 10px;">
-        <div class="store-name">{{ $store['store_name'] ?? 'NEXAPOS' }}</div>
+        <div class="store-name">{{ $store['store_name'] ?? 'BuildyPOS' }}</div>
         <div>{{ $store['store_address'] ?? '' }}</div>
         <div>{{ $store['store_phone'] ?? '' }}</div>
     </div>

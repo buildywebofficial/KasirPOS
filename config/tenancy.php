@@ -17,8 +17,8 @@ return [
      * Only relevant if you're using the domain or subdomain identification middleware.
      */
     'central_domains' => [
-        env('CENTRAL_DOMAIN', 'nexapos.localhost'),
-        env('ADMIN_DOMAIN', 'adminkita.' . env('CENTRAL_DOMAIN', 'nexapos.localhost')),
+        env('CENTRAL_DOMAIN', 'buildypos.store'),
+        env('ADMIN_DOMAIN', 'adminkita.' . env('CENTRAL_DOMAIN', 'buildypos.store')),
         'localhost',
         '127.0.0.1',
     ],

@@ -84,6 +84,8 @@ class TenantRegistrationController extends Controller
             'expires_at' => null // Lifetime for free plan
         ]);
 
+        \App\Models\SaasAuditLog::record('tenant.self_register', "Registrasi toko mandiri baru: " . $tenant->name . " (" . $tenant->id . ")", 'tenant', $tenant->id);
+
         // Redirect to the tenant's login page
         $tenantUrl = 'https://' . $request->subdomain . '.' . env('CENTRAL_DOMAIN', 'buildypos.store') . '/login';
         
