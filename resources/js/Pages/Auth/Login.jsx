@@ -55,7 +55,7 @@ export default function Login({ status, canResetPassword }) {
             </div>
 
             {/* Right side styling - Form */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 md:p-24 relative bg-white">
+            <div className="w-full lg:w-1/2 flex items-center justify-center p-5 sm:p-10 md:p-20 relative bg-white">
                 <div className="w-full max-w-md">
                     <div className="lg:hidden flex items-center mb-8">
                         <img src="/images/logo.png" alt="BuildyPOS Logo" className="h-8 w-auto object-contain" />
@@ -63,6 +63,8 @@ export default function Login({ status, canResetPassword }) {
 
                     <h3 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h3>
                     <p className="text-slate-500 mb-8">Please enter your credentials to access the terminal.</p>
+
+                    {welcomeBanner}
 
                     {status && <div className="mb-4 text-sm font-medium text-green-600 px-4 py-3 bg-green-50 rounded-lg border border-green-100">{status}</div>}
 
