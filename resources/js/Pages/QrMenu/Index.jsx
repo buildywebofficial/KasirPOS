@@ -18,6 +18,7 @@ import {
     Palette,
     Settings,
     RefreshCw,
+    Link2,
 } from 'lucide-react';
 
 const formatRp = (val) =>
@@ -35,6 +36,7 @@ export default function QrMenuIndex({
     recentOrders = [],
     publicMenuUrl,
     storeName,
+    kedaimenu = {},
 }) {
     const [activeTab, setActiveTab] = useState('qr'); // qr | orders | settings
     const [qrImages, setQrImages] = useState({});
@@ -42,6 +44,35 @@ export default function QrMenuIndex({
     const [loadingOrders, setLoadingOrders] = useState(false);
     const [processingId, setProcessingId] = useState(null);
     const [newTableName, setNewTableName] = useState('');
+    const [kmState, setKmState] = useState(kedaimenu || {});
+    const [linkingKm, setLinkingKm] = useState(false);
+    const [syncingKm, setSyncingKm] = useState(false);
+
+    const handleLinkKedaimenu = async () => {
+        setLinkingKm(true);
+        try {
+            const { data } = await axios.post(route('qr-menu.kedaimenu.link'));
+            setKmState(data.kedaimenu || { linked: true });
+            toast.success(data.message || 'Terhubung ke KEDAIMENU!');
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Gagal menghubungkan ke KEDAIMENU.');
+        } finally {
+            setLinkingKm(false);
+        }
+    };
+
+    const handleSyncKedaimenu = async () => {
+        setSyncingKm(true);
+        try {
+            const { data } = await axios.post(route('qr-menu.kedaimenu.sync'));
+            setKmState((prev) => ({ ...prev, last_synced_at: data.last_synced_at }));
+            toast.success(data.message || 'Katalog berhasil disinkronkan ke KEDAIMENU!');
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Gagal sinkronisasi ke KEDAIMENU.');
+        } finally {
+            setSyncingKm(false);
+        }
+    };
 
     const form = useForm({
         qr_menu_enabled: Boolean(settings?.qr_menu_enabled),
@@ -247,6 +278,72 @@ export default function QrMenuIndex({
                         >
                             <ExternalLink className="w-3.5 h-3.5" /> Buka Menu Publik
                         </a>
+                    </div>
+                </div>
+
+                {/* Integrasi KEDAIMENU (1-arah BuildyPOS -> KEDAIMENU) */}
+                <div className="bg-gradient-to-r from-slate-900 to-blue-950 text-white rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                            <Link2 className="w-4 h-4 text-amber-400" />
+                            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                                Integrasi KEDAIMENU (Storefront)
+                            </span>
+                            {kmState?.linked && (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold">
+                                    Terhubung
+                                </span>
+                            )}
+                        </div>
+                        {kmState?.linked ? (
+                            <div className="text-xs text-slate-300 space-y-0.5">
+                                <p>
+                                    BuildyPOS aktif sebagai sumber kebenaran menu, harga, &amp; stok untuk{' '}
+                                    <a
+                                        href={kmState.public_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-amber-300 font-bold underline"
+                                    >
+                                        {kmState.public_url}
+                                    </a>
+                                    . Pesanan dari KEDAIMENU otomatis masuk ke POS &amp; KDS.
+                                </p>
+                                {kmState.last_synced_at && (
+                                    <p className="text-[11px] text-slate-400">
+                                        Sinkron terakhir: {kmState.last_synced_at}
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-slate-300 max-w-2xl">
+                                Hubungkan toko ini ke <strong>KEDAIMENU</strong> dalam 1 klik. Kategori, produk, harga, dan ketersediaan stok akan otomatis tersinkron 1-arah dari BuildyPOS, dan pesanan pelanggan langsung masuk ke POS &amp; KDS.
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                        {kmState?.linked ? (
+                            <button
+                                type="button"
+                                disabled={syncingKm}
+                                onClick={handleSyncKedaimenu}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition disabled:opacity-60"
+                            >
+                                <RefreshCw className={`w-4 h-4 ${syncingKm ? 'animate-spin' : ''}`} />
+                                {syncingKm ? 'Menyinkronkan...' : 'Sync ke KEDAIMENU'}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                disabled={linkingKm}
+                                onClick={handleLinkKedaimenu}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition disabled:opacity-60"
+                            >
+                                <Link2 className="w-4 h-4" />
+                                {linkingKm ? 'Menghubungkan...' : 'Hubungkan ke KEDAIMENU'}
+                            </button>
+                        )}
                     </div>
                 </div>
 

@@ -12,6 +12,7 @@ use App\Models\Table;
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -41,6 +42,13 @@ class QrMenuController extends Controller
             'recentOrders' => $recentOrders,
             'publicMenuUrl' => url('/menu'),
             'storeName' => Setting::get('store_name', tenant('name') ?? 'Toko'),
+            'kedaimenu' => [
+                'linked' => Setting::get('kedaimenu_linked', '0') === '1',
+                'store_id' => Setting::get('kedaimenu_store_id'),
+                'subdomain' => Setting::get('kedaimenu_subdomain'),
+                'public_url' => Setting::get('kedaimenu_public_url'),
+                'last_synced_at' => Setting::get('kedaimenu_last_synced_at'),
+            ],
         ]);
     }
 
@@ -269,5 +277,129 @@ class QrMenuController extends Controller
             'message' => "Pesanan {$result['order']->order_code} ditolak.",
             'order' => $result['order'],
         ]);
+    }
+
+    public function linkKedaimenu(Request $request)
+    {
+        $apiBase = rtrim((string) env('KEDAIMENU_API_URL', 'http://172.17.0.1:8090'), '/');
+        $provisionSecret = (string) env('KEDAIMENU_PROVISION_SECRET', 'bpos_km_sync_2026_secret');
+
+        $tenant = tenant();
+        $tenantId = (string) ($tenant?->id ?? '');
+        $rawDomain = (string) ($tenant?->domains()->value('domain') ?? $tenantId);
+        $centralDomain = config('tenancy.central_domains')[0] ?? 'buildypos.store';
+        $domain = str_contains($rawDomain, '.') ? $rawDomain : "{$rawDomain}.{$centralDomain}";
+        $storeName = Setting::get('store_name', $tenant?->name ?? $tenantId);
+
+        $response = Http::timeout(15)
+            ->withHeaders([
+                'X-Integration-Key' => $provisionSecret,
+                'Accept' => 'application/json',
+            ])
+            ->post($apiBase . '/api/v1/sync/link-buildypos', [
+                'tenant_id' => $tenantId,
+                'tenant_domain' => $domain,
+                'store_name' => $storeName,
+                'subdomain' => $tenantId,
+                'owner_email' => $request->user()?->email ?? ($tenantId . '@buildypos.store'),
+                'owner_name' => $request->user()?->name ?? $storeName,
+                'theme_color' => Setting::get('qr_menu_theme_color', '#0059D9'),
+                'slogan' => Setting::get('qr_menu_slogan', ''),
+            ]);
+
+        if (!$response->successful()) {
+            $msg = $response->json('message') ?? 'Gagal menghubungkan ke server KEDAIMENU.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 502)
+                : redirect()->back()->with('error', $msg);
+        }
+
+        $data = $response->json('data', []);
+        Setting::set('kedaimenu_linked', '1', 'qr_menu');
+        Setting::set('kedaimenu_store_id', (string) ($data['store_id'] ?? ''), 'qr_menu');
+        Setting::set('kedaimenu_subdomain', (string) ($data['subdomain'] ?? ''), 'qr_menu');
+        Setting::set('kedaimenu_public_url', (string) ($data['public_url'] ?? ''), 'qr_menu');
+        Setting::set('kedaimenu_sync_secret', (string) ($data['sync_secret'] ?? ''), 'qr_menu');
+
+        $syncResult = $this->performKedaimenuSync();
+
+        $payload = [
+            'message' => 'Berhasil terhubung ke KEDAIMENU & katalog disinkronkan!',
+            'kedaimenu' => [
+                'linked' => true,
+                'store_id' => $data['store_id'] ?? null,
+                'subdomain' => $data['subdomain'] ?? null,
+                'public_url' => $data['public_url'] ?? null,
+                'last_synced_at' => Setting::get('kedaimenu_last_synced_at'),
+            ],
+            'sync' => $syncResult,
+        ];
+
+        return $request->expectsJson()
+            ? response()->json($payload, 200)
+            : redirect()->back()->with('success', $payload['message']);
+    }
+
+    public function syncKedaimenu(Request $request)
+    {
+        if (Setting::get('kedaimenu_linked', '0') !== '1' || empty(Setting::get('kedaimenu_sync_secret'))) {
+            $msg = 'Toko belum terhubung ke KEDAIMENU.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : redirect()->back()->with('error', $msg);
+        }
+
+        $syncResult = $this->performKedaimenuSync();
+        if (!($syncResult['ok'] ?? false)) {
+            $msg = $syncResult['message'] ?? 'Gagal sinkronisasi ke KEDAIMENU.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 502)
+                : redirect()->back()->with('error', $msg);
+        }
+
+        $msg = "Sync selesai: {$syncResult['categories_synced']} kategori & {$syncResult['items_synced']} menu diperbarui di KEDAIMENU.";
+        return $request->expectsJson()
+            ? response()->json([
+                'message' => $msg,
+                'sync' => $syncResult,
+                'last_synced_at' => Setting::get('kedaimenu_last_synced_at'),
+            ])
+            : redirect()->back()->with('success', $msg);
+    }
+
+    protected function performKedaimenuSync(): array
+    {
+        $apiBase = rtrim((string) env('KEDAIMENU_API_URL', 'http://172.17.0.1:8090'), '/');
+        $secret = (string) Setting::get('kedaimenu_sync_secret', '');
+        $payload = IntegrationCatalogController::buildCatalogPayload();
+
+        $response = Http::timeout(20)
+            ->withHeaders([
+                'X-BuildyPOS-Secret' => $secret,
+                'Accept' => 'application/json',
+            ])
+            ->post($apiBase . '/api/v1/sync/from-buildypos', $payload);
+
+        if (!$response->successful()) {
+            return [
+                'ok' => false,
+                'http_status' => $response->status(),
+                'message' => $response->json('message') ?? 'HTTP ' . $response->status(),
+            ];
+        }
+
+        $data = $response->json('data', []);
+        $syncedAt = (string) ($data['last_synced_at'] ?? now()->toDateTimeString());
+        Setting::set('kedaimenu_last_synced_at', $syncedAt, 'qr_menu');
+
+        return [
+            'ok' => true,
+            'store_id' => $data['store_id'] ?? null,
+            'subdomain' => $data['subdomain'] ?? null,
+            'categories_synced' => (int) ($data['categories_synced'] ?? 0),
+            'items_synced' => (int) ($data['items_synced'] ?? 0),
+            'items_unavailable' => (int) ($data['items_unavailable'] ?? 0),
+            'last_synced_at' => $syncedAt,
+        ];
     }
 }

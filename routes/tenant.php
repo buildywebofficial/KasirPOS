@@ -119,6 +119,8 @@ Route::middleware([
         Route::middleware('saas.feature:qr-menu')->group(function () {
             Route::get('/qr-menu', [\App\Http\Controllers\QrMenuController::class, 'index'])->name('qr-menu.index');
             Route::post('/qr-menu/settings', [\App\Http\Controllers\QrMenuController::class, 'updateSettings'])->name('qr-menu.settings');
+            Route::post('/qr-menu/kedaimenu/link', [\App\Http\Controllers\QrMenuController::class, 'linkKedaimenu'])->name('qr-menu.kedaimenu.link');
+            Route::post('/qr-menu/kedaimenu/sync', [\App\Http\Controllers\QrMenuController::class, 'syncKedaimenu'])->name('qr-menu.kedaimenu.sync');
             Route::post('/qr-menu/tables', [\App\Http\Controllers\QrMenuController::class, 'storeTable'])->name('qr-menu.tables.store');
             Route::delete('/qr-menu/tables/{table}', [\App\Http\Controllers\QrMenuController::class, 'destroyTable'])->name('qr-menu.tables.destroy');
             Route::get('/api/self-orders', [\App\Http\Controllers\QrMenuController::class, 'listOrders'])->name('self-orders.index');
@@ -237,5 +239,6 @@ Route::middleware([
     ForgetTenantParameter::class,
     CheckTenantActive::class,
 ])->prefix('api')->group(function () {
+    Route::get('/integration/catalog', [\App\Http\Controllers\IntegrationCatalogController::class, 'catalog'])->middleware(['saas.feature:qr-menu', 'throttle:60,1'])->name('integration.catalog');
     require __DIR__.'/api.php';
 });
