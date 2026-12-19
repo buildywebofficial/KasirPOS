@@ -1,9 +1,11 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
+import IncomingSelfOrdersPanel from '@/Components/IncomingSelfOrdersPanel';
 import AppLayout from '@/Layouts/AppLayout';
 import { ChefHat, Clock, CheckCircle2, ChevronRight, Utensils } from 'lucide-react';
 import { useEffect } from 'react';
 
 export default function KdsIndex({ orders }) {
+    const { saas_features } = usePage().props;
     // Auto-refresh every 10 seconds
     useEffect(() => {
         const interval = setInterval(() => {
@@ -35,6 +37,7 @@ export default function KdsIndex({ orders }) {
                     </h2>
                     <p className="text-sm text-slate-500 mt-1">Layar pesanan masuk. Di-refresh otomatis setiap 10 detik.</p>
                 </div>
+                <IncomingSelfOrdersPanel enabled={saas_features?.['qr-menu'] === 'active'} onOrderAccepted={() => router.reload({ only: ['orders'], preserveScroll: true, preserveState: true })} />
             </div>
 
             {orders.length === 0 ? (

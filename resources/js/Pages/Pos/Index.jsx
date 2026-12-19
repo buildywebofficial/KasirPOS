@@ -10,11 +10,12 @@ import {
 import { formatCurrency, formatNumber } from '@/Utils/format';
 import ReceiptComponent from '@/Components/Receipt';
 import DynamicIcon from '@/Components/DynamicIcon';
+import IncomingSelfOrdersPanel from '@/Components/IncomingSelfOrdersPanel';
 import { useBluetoothPrinter } from '@/Hooks/useBluetoothPrinter';
 import { ESCPOSEncoder } from '@/Utils/escpos';
 
 export default function PosIndex({ customers, categories, warehouses, tables, defaultWarehouseId, invoiceNumber, initialActiveShift, globalTaxValue, paymentMethods }) {
-    const { auth, global_settings } = usePage().props;
+    const { auth, global_settings, saas_features } = usePage().props;
     const initialTax = globalTaxValue !== undefined ? parseFloat(globalTaxValue) : (parseFloat(global_settings?.global_tax_value) || 0);
     const bluetoothPrinter = useBluetoothPrinter();
 
@@ -486,6 +487,7 @@ export default function PosIndex({ customers, categories, warehouses, tables, de
                                                 className="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-600 text-[10px] uppercase font-bold rounded hover:bg-rose-100 transition-colors shrink-0"
                                             >Tutup Shift</button>
                                         )}
+                                        <IncomingSelfOrdersPanel enabled={saas_features?.['qr-menu'] === 'active'} />
                                     </div>
                                     <p className="text-[10px] lg:text-xs text-slate-400 font-mono mt-0.5 leading-none">{invoiceNumber}</p>
                                 </div>

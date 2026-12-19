@@ -33,6 +33,7 @@ import {
     Minimize,
     Check,
     Store,
+    QrCode,
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
     { icon: LayoutDashboard, label: 'Dashboard', route: 'dashboard', permission: 'dashboard' },
     { icon: ShoppingBag, label: 'POS Kasir', route: 'pos.index', permission: 'pos', feature: 'pos' },
     { icon: ChefHat, label: 'Dapur (KDS)', route: 'kds.index', permission: 'pos' },
+    { icon: QrCode, label: 'QR Menu', route: 'qr-menu.index', feature: 'qr-menu' },
     {
         icon: Package, label: 'Produk', children: [
             { label: 'Daftar Produk', route: 'products.index', permission: 'products.view', feature: 'inventory' },

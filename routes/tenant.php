@@ -50,6 +50,13 @@ Route::middleware([
 ])->group(function () {
     Route::get('/impersonate/{token}', [ImpersonateController::class, 'handle'])->name('impersonate.handle');
 
+    // Public QR Menu & Self-Order (no auth required)
+    Route::middleware('saas.feature:qr-menu')->group(function () {
+        Route::get('/menu', [\App\Http\Controllers\PublicMenuController::class, 'index'])->name('public-menu.index');
+        Route::post('/menu/order', [\App\Http\Controllers\PublicMenuController::class, 'storeOrder'])->middleware('throttle:20,1')->name('public-menu.order');
+        Route::get('/menu/order/{code}', [\App\Http\Controllers\PublicMenuController::class, 'orderStatus'])->middleware('throttle:60,1')->name('public-menu.order-status');
+    });
+
     Route::get('/', function () {
         return redirect()->route('login');
     });
@@ -106,6 +113,17 @@ Route::middleware([
         // Barcodes
         Route::middleware('saas.feature:barcodes')->group(function() {
             Route::get('/barcodes', [BarcodeController::class, 'index'])->name('barcodes.index')->middleware('permission:barcodes.print');
+        });
+
+        // QR Menu & Self-Order Management
+        Route::middleware('saas.feature:qr-menu')->group(function () {
+            Route::get('/qr-menu', [\App\Http\Controllers\QrMenuController::class, 'index'])->name('qr-menu.index');
+            Route::post('/qr-menu/settings', [\App\Http\Controllers\QrMenuController::class, 'updateSettings'])->name('qr-menu.settings');
+            Route::post('/qr-menu/tables', [\App\Http\Controllers\QrMenuController::class, 'storeTable'])->name('qr-menu.tables.store');
+            Route::delete('/qr-menu/tables/{table}', [\App\Http\Controllers\QrMenuController::class, 'destroyTable'])->name('qr-menu.tables.destroy');
+            Route::get('/api/self-orders', [\App\Http\Controllers\QrMenuController::class, 'listOrders'])->name('self-orders.index');
+            Route::post('/api/self-orders/{selfOrder}/accept', [\App\Http\Controllers\QrMenuController::class, 'acceptOrder'])->name('self-orders.accept');
+            Route::post('/api/self-orders/{selfOrder}/reject', [\App\Http\Controllers\QrMenuController::class, 'rejectOrder'])->name('self-orders.reject');
         });
 
         // KDS (Kitchen Display System)
